@@ -40,38 +40,26 @@ class Pile:
         return l
 
 class File:
-
+#Methode de deux piles
     def __init__(self):
-        self.curr = None
+        self.entree = Pile()
+        self.sortie = Pile()
 
     def enfiler(self, x):
-        if self.curr is None:
-            self.curr = Node(x)
-        else:
-            aux = self.curr
-            while self.curr.next is not None:
-                self.curr = self.curr.next
-            self.curr.next = Node(x)
-            self.curr = aux
-        return None
+        self.entree.empiler(x)
 
 
     def defiler(self):
-        if self.curr is None:
+        if self.entree.est_vide() and self.sortie.est_vide():
             raise IndexError
-        else :
-            val = self.curr.val
-            self.curr = self.curr.next
-            return(val)
+        elif self.sortie.est_vide():
+            while not self.entree.est_vide():
+                self.sortie.empiler(self.entree.depiler())
+            return self.sortie.depiler()
 
 
     def est_vide(self):
-        return self.curr is None
+        return self.entree.est_vide() and self.sortie.est_vide()
 
     def __len__(self):
-        run = self.curr
-        l = 0
-        while run is not None:
-            run = run.next
-            l+=1
-        return l
+        return len(self.entree) + len(self.sortie)
