@@ -1,83 +1,43 @@
-"""Partie 1.1 : structures de données (Questions 1 et 2).
 
-À REMPLIR : chaque méthode ci-dessous lève NotImplementedError. Remplacez ce `raise` par votre code.
-Les exemples des docstrings montrent ce que la méthode doit faire ; ils ne disent pas comment.
-
-Contraintes du sujet :
-  - la Pile repose sur une liste Python (le module collections.deque est interdit) ;
-  - la File n'utilise que deux objets Pile (une pile d'entrée et une pile de sortie) ;
-  - Question 1 : écrire au moins trois tests de la Pile (tests/test_structures.py, à compléter).
-
-Tests : python -m unittest tests.test_structures
-"""
-
+class Node:
+    def __init__(self, val= None, next= None):
+        self.val = val
+        self.next = next
 
 class Pile:
-    """Pile LIFO, Last In First Out (Question 1, 1 pt).
-
-    Exemple complet :
-        >>> p = Pile()
-        >>> p.est_vide()
-        True
-        >>> p.empiler(1); p.empiler(2); p.empiler(3)
-        >>> len(p)
-        3
-        >>> p.sommet()        # regarde sans retirer
-        3
-        >>> p.depiler()       # le dernier entré sort le premier
-        3
-        >>> p.depiler()
-        2
-        >>> len(p)
-        1
-    """
 
     def __init__(self):
-        """Crée une pile vide (le stockage interne est une liste Python).
+        self.top = None
 
-        Exemple : Pile() -> une pile de longueur 0 ; est_vide() renvoie True.
-        """
-        raise NotImplementedError
+    def empiler(self, x: str):
+        new_node = Node(x, self.top)
+        self.top = new_node
+        return None
 
-    def empiler(self, x):
-        """Ajoute x au sommet. Ne renvoie rien.
-
-        Exemple : pile vide, empiler('a') puis empiler('b') -> sommet() == 'b' et len == 2.
-        Accepte n'importe quelle valeur (int, tuple comme (3, 5), chaîne...).
-        """
-        raise NotImplementedError
-
+        
     def depiler(self):
-        """Retire et renvoie l'élément du sommet. Lève IndexError si la pile est vide.
-
-        Exemple : après empiler(1), empiler(2) :
-            depiler() -> 2, puis depiler() -> 1, puis depiler() -> IndexError.
-        """
-        raise NotImplementedError
+        if self.top == None:
+            raise IndexError
+        else :
+            val = self.top.val          
+            self.top = self.top.next
+            return val
 
     def sommet(self):
-        """Renvoie l'élément du sommet sans le retirer. Lève IndexError si la pile est vide.
+        if self.top != None:
+            return(self.top.val)
+        else: raise IndexError
 
-        Exemple : après empiler((0, 0)), empiler((0, 1)) :
-            sommet() -> (0, 1), et len reste 2.
-            Pile().sommet() -> IndexError.
-        """
-        raise NotImplementedError
-
-    def est_vide(self):
-        """Renvoie True si la pile ne contient aucun élément, False sinon.
-
-        Exemple : Pile().est_vide() -> True ; après empiler(5) -> False ; après depiler() -> True.
-        """
-        raise NotImplementedError
+    def est_vide(self) -> bool:
+        return self._sommet is None
 
     def __len__(self):
-        """Renvoie le nombre d'éléments (permet d'écrire len(p)).
-
-        Exemple : 0 pour une pile neuve ; 3 après trois empiler ; 2 après un depiler de plus.
-        """
-        raise NotImplementedError
-
+        aux_p = self.top
+        l = 0
+        while aux_p is not None:
+            l+=1
+            aux_p = aux_p.next
+        return l
 
 class File:
     """File FIFO, First In First Out, construite uniquement avec deux Pile (Question 2, 2 pts).

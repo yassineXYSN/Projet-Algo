@@ -6,7 +6,7 @@ Toute modification passe par une Pull Request vue par toute l'équipe.
 # Graine du groupe : G = (somme des numéros d'inscription Esprit, sans les lettres) mod 10 000.
 # À calculer une seule fois, à écrire ici ET en première ligne du README.
 # Ne pas mettre les numéros d'inscription dans le dépôt, seulement G.
-G = None
+G = 60
 
 # Taille de l'entrepôt
 P = 16  # lignes (ligne 0 au nord)
