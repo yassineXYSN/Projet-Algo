@@ -131,24 +131,172 @@ Mixed sequence (the one that catches mistakes): `enfiler(1)`, `enfiler(2)`, `def
 ### 4. `Entrepot` base
 
 - **File:** `slp/entrepot.py`.
+- **Methods in this task:** `__init__`, `voisins`, `nb_passages`. (`generer_dfs` is task 5, `ouvrir_passages` task 6.)
 - **What:** a class. Attributes you need at least:
   - `self.P`, `self.Q`: ints (16 and 24 for the real warehouse);
   - `self.graine`: int (G);
   - one `random.Random(graine)` object, kept for `generer_dfs` and then `ouvrir_passages`;
   - the open passages. How you store them is your choice. Two common options: a `set` of pairs of cells (store each pair once, for example the smaller cell first), or a `dict` from each cell to the `set` of cells it opens onto. The other parts only call `voisins()` and `cout()`, so they don't depend on it.
 
-| Method | Example input | Expected output |
+#### 4.1 The grid and its walls
+
+A cell is `(ligne, colonne)`. Row 0 is the **north** edge (top), column 0 the **west** edge (left). Rows go from `0` to `P - 1`, columns from `0` to `Q - 1`.
+
+The 4 directions, in the order `voisins` uses:
+
+| Direction | Neighbour of `(l, c)` | Doesn't exist when |
 | --- | --- | --- |
-| `Entrepot(P, Q, graine)` | `Entrepot(2, 2, 2026)` | an object with `e.P == 2`, `e.Q == 2`, every wall closed |
-| `nb_passages()` | the fresh 2 x 2 above | `0` (an int; each passage counted once) |
-| `voisins(case)` | the fresh 2 x 2, `voisins((0, 0))` | `[]` |
-| `voisins(case)` | 2 x 2 with all 4 passages open, `voisins((0, 0))` | `[(1, 0), (0, 1)]` (south, then east) |
-| `voisins(case)` | same grid, `voisins((1, 1))` | `[(0, 1), (1, 0)]` (north, then west) |
-| `voisins(case)` | 3 x 3 with every passage open, `voisins((1, 1))` | `[(0, 1), (2, 1), (1, 2), (1, 0)]` |
+| North | `(l - 1, c)` | `l == 0` (first row: nothing above) |
+| South | `(l + 1, c)` | `l == P - 1` (last row: nothing below) |
+| East | `(l, c + 1)` | `c == Q - 1` (last column: nothing to the right) |
+| West | `(l, c - 1)` | `c == 0` (first column: nothing to the left) |
 
-`voisins` always returns a list of cells in the order **north, south, east, west**, skipping walls and cells outside the grid. It must be symmetric: if `b` is in `voisins(a)`, then `a` is in `voisins(b)`.
+A **wall** sits between two cells that touch on one side: same row and columns 1 apart, or same column and rows 1 apart. Diagonal cells like `(0, 0)` and `(1, 1)` never share a wall. A **passage** is a wall that has been knocked down. The outer border is not a wall you can open: it stays closed forever.
 
-- **Done when:** the 2 x 2 and 3 x 3 examples match.
+Number of interior walls in a `P x Q` grid: `P x (Q - 1)` between columns plus `(P - 1) x Q` between rows.
+
+| Grid | Interior walls | Perfect maze (task 5) |
+| --- | --- | --- |
+| 2 x 2 | 2 + 2 = 4 | 3 passages |
+| 3 x 3 | 6 + 6 = 12 | 8 passages |
+| 16 x 24 | 368 + 360 = 728 | 383 passages |
+
+**A fresh 2 x 2** (`Entrepot(2, 2, 2026)`, every wall closed):
+
+```
++-------+-------+
+| (0,0) | (0,1) |        the 4 interior walls:
++-------+-------+          (0,0)-(0,1)   (1,0)-(1,1)   between columns
+| (1,0) | (1,1) |          (0,0)-(1,0)   (0,1)-(1,1)   between rows
++-------+-------+
+```
+
+**The same 2 x 2 with one passage open, `(0,0)-(0,1)`:**
+
+```
++-------+-------+
+| (0,0)   (0,1) |        no line between (0,0) and (0,1): the robot can cross
++-------+-------+
+| (1,0) | (1,1) |
++-------+-------+
+```
+
+**A 3 x 3, all 12 interior walls open** (the border stays closed):
+
+```
+          north
+    +-------------------+
+    | (0,0) (0,1) (0,2) |
+west| (1,0) (1,1) (1,2) |east
+    | (2,0) (2,1) (2,2) |
+    +-------------------+
+          south
+```
+
+#### 4.2 `__init__(P, Q, graine)`
+
+Builds the grid with **every** interior wall closed: no passage at all. Returns nothing (it's a constructor).
+
+| Call | Then | Expected |
+| --- | --- | --- |
+| `e = Entrepot(2, 2, 2026)` | `e.P, e.Q, e.graine` | `(2, 2, 2026)` |
+| same | `e.nb_passages()` | `0` |
+| same | `e.voisins((0, 0))`, `e.voisins((1, 1))` | `[]`, `[]` |
+| `e = Entrepot(16, 24, G)` | `e.nb_passages()` | `0` |
+| same | `e.voisins((8, 23))` | `[]` |
+| `Entrepot(2, 2, 7)` twice | the two generators | give the same numbers in the same order (same seed) |
+
+#### 4.3 `voisins(case)`
+
+Returns a **list** (not a set) of the cells you can step into from `case`: the 4 directions in the order **north, south, east, west**, keeping only the ones that exist in the grid **and** have an open passage. The order matters: the search algorithms of Part 2 and their tests depend on it.
+
+**2 x 2, fresh** (all walls closed): every call returns `[]`.
+
+**2 x 2, only `(0,0)-(0,1)` open** (the drawing above):
+
+| Call | Expected | Why |
+| --- | --- | --- |
+| `voisins((0, 0))` | `[(0, 1)]` | north and west are outside; south is a wall; east is open |
+| `voisins((0, 1))` | `[(0, 0)]` | north and east are outside; south is a wall; west is open |
+| `voisins((1, 0))` | `[]` | north and east are walls; south and west are outside |
+| `voisins((1, 1))` | `[]` | north and west are walls; south and east are outside |
+
+**2 x 2, all 4 passages open:**
+
+| Call | Expected | Direction |
+| --- | --- | --- |
+| `voisins((0, 0))` | `[(1, 0), (0, 1)]` | south, then east |
+| `voisins((0, 1))` | `[(1, 1), (0, 0)]` | south, then west |
+| `voisins((1, 0))` | `[(0, 0), (1, 1)]` | north, then east |
+| `voisins((1, 1))` | `[(0, 1), (1, 0)]` | north, then west |
+
+**3 x 3, all 12 passages open:** every kind of cell.
+
+| Cell | Kind | Expected |
+| --- | --- | --- |
+| `(0, 0)` | top-left corner | `[(1, 0), (0, 1)]` |
+| `(0, 1)` | top edge | `[(1, 1), (0, 2), (0, 0)]` |
+| `(0, 2)` | top-right corner | `[(1, 2), (0, 1)]` |
+| `(1, 0)` | left edge | `[(0, 0), (2, 0), (1, 1)]` |
+| `(1, 1)` | middle | `[(0, 1), (2, 1), (1, 2), (1, 0)]` |
+| `(1, 2)` | right edge | `[(0, 2), (2, 2), (1, 1)]` |
+| `(2, 0)` | bottom-left corner | `[(1, 0), (2, 1)]` |
+| `(2, 1)` | bottom edge | `[(1, 1), (2, 2), (2, 0)]` |
+| `(2, 2)` | bottom-right corner | `[(1, 2), (2, 1)]` |
+
+So a corner has at most 2 neighbours, an edge cell at most 3, a middle cell at most 4.
+
+**3 x 3 with only 2 passages open, `(1,1)-(0,1)` and `(1,1)-(1,2)`:**
+
+```
++-------+-------+-------+
+| (0,0) | (0,1) | (0,2) |
++-------+       +-------+
+| (1,0) | (1,1)   (1,2) |
++-------+-------+-------+
+| (2,0) | (2,1) | (2,2) |
++-------+-------+-------+
+```
+
+| Call | Expected |
+| --- | --- |
+| `voisins((1, 1))` | `[(0, 1), (1, 2)]` (north, then east) |
+| `voisins((0, 1))` | `[(1, 1)]` |
+| `voisins((1, 2))` | `[(1, 1)]` |
+| `voisins((0, 0))`, `voisins((2, 2))` | `[]`, `[]` |
+
+**On the real 16 x 24 warehouse**, whatever the maze, these are the only cells that can ever show up:
+
+| Cell | Possible neighbours (if the passage is open) |
+| --- | --- |
+| `(0, 0)` | `(1, 0)`, `(0, 1)` |
+| `(0, 23)` | `(1, 23)`, `(0, 22)` |
+| `(15, 0)` | `(14, 0)`, `(15, 1)` |
+| `(8, 23)` (the quay, east edge) | `(7, 23)`, `(9, 23)`, `(8, 22)`: never anything to the east |
+| `(10, 10)` (sorting zone, middle) | `(9, 10)`, `(11, 10)`, `(10, 11)`, `(10, 9)` |
+
+**Symmetry:** if `b` is in `voisins(a)`, then `a` is in `voisins(b)`. A passage opens in both directions.
+
+#### 4.4 `nb_passages()`
+
+Returns an `int`: how many interior walls are open. Each passage counts **once**: `(0,0)-(0,1)` and `(0,1)-(0,0)` are the same passage.
+
+| Grid state | Expected |
+| --- | --- |
+| fresh 2 x 2 | `0` |
+| 2 x 2, only `(0,0)-(0,1)` open | `1` |
+| 2 x 2, all 4 open | `4` |
+| 3 x 3, only `(1,1)-(0,1)` and `(1,1)-(1,2)` open | `2` |
+| 3 x 3, all 12 open | `12` |
+| fresh 16 x 24 | `0` |
+
+A check that always holds: adding up `len(voisins(case))` over every cell gives exactly `2 x nb_passages()`, because each passage shows up once from each side. For the 3 x 3 all open: 4 corners x 2 + 4 edges x 3 + 1 middle x 4 = 24 = 2 x 12.
+
+#### 4.5 How to check it before tasks 5 and 6
+
+`generer_dfs` and `ouvrir_passages` don't exist yet, so nothing opens walls for you. To try the examples above, open one or two passages by hand in a quick check script, directly in whatever storage you chose (that's fine for a check, not for the graded code), then call `voisins` and `nb_passages`.
+
+- **Done when:** the fresh 2 x 2 and 16 x 24 give `0` and `[]`, and the 2 x 2 and 3 x 3 tables above match. The repo tests that cover `voisins` (`test_symetrie_voisins`, `test_383_passages`) need `generer_dfs`, so they pass at task 5.
 
 ### 5. `generer_dfs` (Q3, 4 pts)
 
