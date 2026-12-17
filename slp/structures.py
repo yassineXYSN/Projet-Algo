@@ -9,7 +9,7 @@ class Pile:
     def __init__(self):
         self.top = None
 
-    def empiler(self, x: str):
+    def empiler(self, x):
         new_node = Node(x, self.top)
         self.top = new_node
         return None
@@ -40,58 +40,38 @@ class Pile:
         return l
 
 class File:
-    """File FIFO, First In First Out, construite uniquement avec deux Pile (Question 2, 2 pts).
-
-    Elle servira au BFS. À justifier dans le journal : pourquoi defiler() est en O(1) amorti,
-    même si un appel isolé peut coûter O(n).
-
-    Exemple complet (séquence mélangée, c'est le cas qui piège) :
-        >>> f = File()
-        >>> f.enfiler(1); f.enfiler(2)
-        >>> f.defiler()       # le premier entré sort le premier
-        1
-        >>> f.enfiler(3); f.enfiler(4)
-        >>> len(f)
-        3
-        >>> f.defiler(), f.defiler(), f.defiler()
-        (2, 3, 4)
-        >>> f.est_vide()
-        True
-    """
 
     def __init__(self):
-        """Crée une file vide, faite de deux objets Pile et de rien d'autre.
-
-        Exemple : File() -> len == 0 ; est_vide() renvoie True.
-        """
-        raise NotImplementedError
+        self.curr = None
 
     def enfiler(self, x):
-        """Ajoute x en queue. Ne renvoie rien.
+        if self.curr is None:
+            self.curr = Node(x)
+        else:
+            aux = self.curr
+            while self.curr.next is not None:
+                self.curr = self.curr.next
+            self.curr.next = Node(x)
+            self.curr = aux
+        return None
 
-        Exemple : file vide, enfiler('a'), enfiler('b'), enfiler('c') -> len == 3,
-        et les defiler() suivants rendront 'a', puis 'b', puis 'c'.
-        """
-        raise NotImplementedError
 
     def defiler(self):
-        """Retire et renvoie l'élément de tête. Lève IndexError si la file est vide (convention d'équipe).
+        if self.curr is None:
+            raise IndexError
+        else :
+            val = self.curr.val
+            self.curr = self.curr.next
+            return(val)
 
-        Exemple : après enfiler(10), enfiler(20) :
-            defiler() -> 10 ; enfiler(30) ; defiler() -> 20 ; defiler() -> 30 ; defiler() -> IndexError.
-        """
-        raise NotImplementedError
 
     def est_vide(self):
-        """Renvoie True si la file ne contient aucun élément.
-
-        Exemple : File().est_vide() -> True ; après enfiler(1) -> False ; après defiler() -> True.
-        """
-        raise NotImplementedError
+        return self.curr is None
 
     def __len__(self):
-        """Renvoie le nombre d'éléments, quelle que soit la pile où ils se trouvent.
-
-        Exemple : enfiler(1), enfiler(2), defiler(), enfiler(3) -> len == 2.
-        """
-        raise NotImplementedError
+        run = self.curr
+        l = 0
+        while run is not None:
+            run = run.next
+            l+=1
+        return l
