@@ -1,5 +1,5 @@
 """Partie 1.2 : l'entrepôt (Questions 3, 4 et 5)"""
-
+import random
 class Entrepot:
     """Grille P x Q de cases séparées par des murs.
 
@@ -11,15 +11,14 @@ class Entrepot:
     """
 
     def __init__(self, P, Q, graine):
-        def __init__(self, P, Q, graine):
-                self.lignes = P
-                self.colonnes = Q
-                self.graine = graine
-                self.rng = random.Random(graine)
+        self.lignes = P
+        self.colonnes = Q
+        self.graine = graine
+        self.rng = random.Random(graine)
 
-                self.mur_ver = [[True for _ in range(Q - 1)] for _ in range(P)]
+        self.mur_ver = [[True for _ in range(Q - 1)] for _ in range(P)]
 
-                self.mur_hor = [[True for _ in range(Q)] for _ in range(P - 1)]
+        self.mur_hor = [[True for _ in range(Q)] for _ in range(P - 1)]
                 
     def generer_dfs(self):
         """Question 3 (4 pts) : génère un labyrinthe parfait avec votre Pile. Ne renvoie rien.
