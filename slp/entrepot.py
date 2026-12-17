@@ -1,25 +1,4 @@
-"""Partie 1.2 : l'entrepôt (Questions 3, 4 et 5).
-
-À REMPLIR : chaque méthode ci-dessous lève NotImplementedError. Remplacez ce `raise` par votre code.
-Les exemples des docstrings montrent ce que la méthode doit faire ; ils ne disent pas comment.
-
-Conventions du sujet :
-  - grille P = 16 lignes x Q = 24 colonnes (384 cases) ; une case est un tuple (ligne, colonne),
-    ligne 0 au nord, colonne 0 à l'ouest ;
-  - on passe d'une case à l'une de ses 4 voisines (N, S, E, O) seulement s'il n'y a pas de mur ;
-  - le bord extérieur reste toujours fermé ; la grille compte 16 x 23 + 15 x 24 = 728 murs intérieurs ;
-  - toute l'aléa passe par random.Random(G) ; jamais random.seed().
-Comment stocker les murs : à vous de choisir. Les autres parties n'appellent que voisins() et cout().
-
-Petites grilles pour vérifier à la main (2 x 2) :
-
-    (0,0) | (0,1)        4 murs intérieurs : (0,0)-(0,1), (1,0)-(1,1), (0,0)-(1,0), (0,1)-(1,1)
-    ------+------        labyrinthe parfait : 2 x 2 - 1 = 3 passages, il reste 1 mur fermé
-    (1,0) | (1,1)        3 x 3 : 12 murs intérieurs, labyrinthe parfait = 8 passages
-
-Tests : python -m unittest tests.test_entrepot
-"""
-
+"""Partie 1.2 : l'entrepôt (Questions 3, 4 et 5)"""
 
 class Entrepot:
     """Grille P x Q de cases séparées par des murs.
@@ -32,22 +11,16 @@ class Entrepot:
     """
 
     def __init__(self, P, Q, graine):
-        """Crée un entrepôt P x Q où TOUS les murs sont fermés (aucun passage).
+        def __init__(self, P, Q, graine):
+                self.lignes = P
+                self.colonnes = Q
+                self.graine = graine
+                self.rng = random.Random(graine)
 
-        Entrées : P (int, lignes), Q (int, colonnes), graine (int, la graine G).
-        Garde au moins self.P, self.Q, self.graine, et UN générateur random.Random(graine)
-        à l'entrepôt : il sert à generer_dfs() puis à ouvrir_passages(), dans cet ordre.
+                self.mur_ver = [[True for _ in range(Q - 1)] for _ in range(P)]
 
-        Exemple :
-            e = Entrepot(2, 2, 2026)
-            e.nb_passages()       -> 0
-            e.voisins((0, 0))     -> []      (tous les murs sont fermés)
-            e.P, e.Q              -> (2, 2)
-        """
-        raise NotImplementedError
-
-    # ----- Génération (Questions 3 et 4) ---------------------------------------
-
+                self.mur_hor = [[True for _ in range(Q)] for _ in range(P - 1)]
+                
     def generer_dfs(self):
         """Question 3 (4 pts) : génère un labyrinthe parfait avec votre Pile. Ne renvoie rien.
 

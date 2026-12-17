@@ -1,3 +1,5 @@
+"""Partie 1.1 : Pile et File (Questions 1 et 2)"""
+
 class Pile:
     def __init__(self):
         self._items = []
