@@ -6,6 +6,8 @@ Projet final « Problem Solving & Algorithm Engineering », classe 1C IA, Dr. Hi
 Un entrepôt, un robot, une journée de travail : plan de l'entrepôt (Partie 1), chemins (Partie 2),
 tournée (Partie 3), rayonnage (Partie 4), bonus Branch and Bound.
 
+**Qui fait quoi :** chaque membre a sa fiche dans [`docs/members/`](docs/members/README.md) (ses tâches, ses tests, et les règles à donner à son agent IA).
+
 ## Installation
 
 ```
