@@ -47,7 +47,7 @@ c'est normal. Chaque membre rend ses tests verts dans son propre module.
 | `slp/recherche_aveugle.py` | `bfs` (M2), `dfs` (M1) | Membres 1 et 2 |
 | `slp/recherche_informee.py` | `cout_uniforme`, `a_star`, heuristiques, `glouton` | Membre 3 |
 | `slp/tsp_base.py` | `matrice_couts`, `cout_tournee`, `plus_proche_voisin`, `instance_30` | Membre 4 |
-| `slp/tsp_exact.py` | `held_karp` (M5), `branch_and_bound` (M6, bonus) | Membres 5 et 6 |
+| `slp/tsp_exact.py` | `held_karp` (M5), `branch_and_bound` (M2, bonus) | Membres 5 et 2 |
 | `slp/tsp_local.py` | `descente_2opt`, voisinages, `recuit_simule` | Membre 5 |
 | `slp/tsp_genetique.py` | `croisement_ox`, tournoi, mutation, `algo_genetique` | Membre 6 |
 | `slp/csp.py` | `CSP`, `rayonnage`, `backtracking` (M7), `ac3` (M2) | Membres 7 et 2 |

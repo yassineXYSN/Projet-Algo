@@ -1,6 +1,6 @@
 """Partie 3.2 et bonus : méthodes exactes (Questions 14 et 24).
 
-Responsables : Membre 5 (held_karp), Membre 6 (branch_and_bound, bonus).
+Responsables : Membre 5 (held_karp), Membre 2 (branch_and_bound, bonus).
 """
 
 

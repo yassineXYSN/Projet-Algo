@@ -153,7 +153,7 @@ Les interprétations sont écrites par le responsable de la question, avec ses p
 
 ## Bonus — Branch and Bound (+5 pts)
 
-### Question 24 : Branch and Bound contre Held-Karp (+5 pts) — M6
+### Question 24 : Branch and Bound contre Held-Karp (+5 pts) — M2
 
 - Résultats (tableau ou figure dans `journal/figures/`) :
 - Valeurs de contrôle vérifiées :
