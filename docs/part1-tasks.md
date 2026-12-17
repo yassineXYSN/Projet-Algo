@@ -48,52 +48,198 @@ Until your warehouse is on `main`, the Part 2 team can test on the Annex B1 stan
 | 9 | Part 1 checks and figures (`experiences/partie1.py`) | Q3 to Q5 | Easy | High | Dec 20 |
 | 10 | Analyses for Q2, Q3, Q4 in the journal and notebook | Q2 to Q4 | Easy | High | Dec 22 |
 
+## Types you'll use everywhere
+
+| Name | Python type | Example |
+| --- | --- | --- |
+| a cell (`case`) | tuple of 2 ints `(ligne, colonne)`, row 0 at the north, column 0 at the west | `(8, 23)` |
+| a path (`chemin`) | list of cells, from start to arrival | `[(8, 23), (8, 22), (7, 22)]` |
+| explored cells (`explores`) | set (or list) of cells | `{(8, 23), (8, 22)}` |
+| the 12 points | `config.POINTS`, a list of 12 cells; `POINTS[i]` is point i | `POINTS[0] == (8, 23)` |
+| G | int, set once in `slp/config.py` | `2026` |
+| k | int, `config.nb_passages_a_ouvrir(G)` = 40 + (G mod 31) | `51` for G = 2026 |
+| a random generator | `random.Random(seed)` object, never `random.seed()` | `random.Random(2026)` |
+
+## Files you work in
+
+All of these files already exist in the repo. You only replace the `raise NotImplementedError` lines and add tests.
+
+| File | What's in it | Kind |
+| --- | --- | --- |
+| `slp/config.py` | `G` (you set it), `P`, `Q`, `POINTS`, `nb_passages_a_ouvrir(g)`, `graine()` | constants and 2 small functions (already written) |
+| `slp/structures.py` | `Pile`, `File` | 2 classes |
+| `slp/entrepot.py` | `Entrepot` | 1 class, 7 methods |
+| `tests/test_structures.py` | tests for `Pile` and `File` | `unittest` classes; you add at least 3 Pile tests |
+| `tests/test_entrepot.py` | tests for `Entrepot` | already written, you run them |
+| `experiences/partie1.py` | `construire_entrepot`, `controles_partie1`, `figures_partie1` | 3 helper functions (not graded algorithms) |
+| `journal/journal.md`, `notebook/smart_logistics_planner.ipynb` | your Q1 to Q5 sections | text and cells |
+| `README.md` | line 1: `G = ...` | text |
+
+## Task details
+
+Each task lists the file, what you write, every function with its signature, one example input and the expected output, and how you know it's done. The examples are the same as in the docstrings of the files.
+
 ### 1. Compute G and set it
-- **What:** G = sum of the members' Esprit registration numbers without the letters, mod 10 000.
-- **Where:** `slp/config.py` (`G = ...`) and line 1 of `README.md`. Put only G in the repo, never the registration numbers.
-- **Why first:** k = 40 + (G mod 31) and the 18 slippery cells depend on it. Until then, tests use G = 2026.
 
-### 2. `Pile` (Q1)
-- **What:** `empiler`, `depiler`, `sommet`, `est_vide`, `__len__` on a Python list. `depiler` and `sommet` raise `IndexError` when empty. No `collections.deque`.
-- **Done when:** `python -m unittest tests.test_structures` passes for Pile, and you've added at least 3 tests of your own.
-- **Push it to `main` as soon as it passes:** the Part 2 team needs it for `dfs`.
+- **File:** `slp/config.py` and line 1 of `README.md`.
+- **What:** one int. G = sum of the members' Esprit registration numbers without the letters, mod 10 000. Only G goes in the repo, never the registration numbers.
 
-### 3. `File` from two Piles (Q2)
-- **What:** `enfiler`, `defiler`, `est_vide`, `__len__` using only an input Pile and an output Pile.
-- **Done when:** the File tests pass. The examples in the docstrings match.
-- **Push it right away:** `bfs` needs it.
+| Item | Input | Output |
+| --- | --- | --- |
+| `G = ...` in `slp/config.py` | | an int, for example `2026` |
+| `config.graine()` (already written) | | `2026` once set; before that it raises `RuntimeError` |
+| `config.nb_passages_a_ouvrir(2026)` (already written) | `2026` | `51` |
+
+- **Done when:** `python -c "from slp import config; print(config.graine())"` prints your G.
+
+### 2. `Pile` (Q1, 1 pt)
+
+- **File:** `slp/structures.py`.
+- **What:** a class. Its one attribute is a Python `list` that holds the items. `collections.deque` is not allowed.
+
+| Method | Example input | Expected output |
+| --- | --- | --- |
+| `Pile()` | | an empty stack: `len(p) == 0`, `p.est_vide() == True` |
+| `empiler(x)` | `p.empiler('a'); p.empiler('b')` | returns `None`; then `p.sommet() == 'b'` and `len(p) == 2` |
+| `depiler()` | after `empiler(1)`, `empiler(2)` | `2`, then `1`, then raises `IndexError` |
+| `sommet()` | after `empiler((0, 0))`, `empiler((0, 1))` | `(0, 1)`, and `len(p)` stays `2`; on an empty stack: `IndexError` |
+| `est_vide()` | `Pile()` / after `empiler(5)` | `True` / `False` |
+| `__len__()` | after 3 `empiler` and 1 `depiler` | `len(p) == 2` |
+
+Full sequence: `empiler(1)`, `empiler(2)`, `empiler(3)` → `len == 3`, `sommet() == 3`, `depiler() == 3`, `depiler() == 2`, `len == 1`.
+
+- **Your tests:** add at least 3 in `tests/test_structures.py` (for example LIFO order, `IndexError` on an empty `depiler`, `len` after a mix of calls).
+- **Done when:** `python -m unittest tests.test_structures` passes for Pile. Push it to `main`.
+
+### 3. `File` from two Piles (Q2, 2 pts)
+
+- **File:** `slp/structures.py`.
+- **What:** a class. Its only attributes are 2 `Pile` objects: an input stack and an output stack. No list of its own.
+
+| Method | Example input | Expected output |
+| --- | --- | --- |
+| `File()` | | an empty queue: `len(f) == 0`, `f.est_vide() == True` |
+| `enfiler(x)` | `enfiler('a')`, `enfiler('b')`, `enfiler('c')` | returns `None`; `len(f) == 3`; the next `defiler()` calls give `'a'`, `'b'`, `'c'` |
+| `defiler()` | after `enfiler(10)`, `enfiler(20)` | `10`; then after `enfiler(30)`: `20`, then `30`, then raises `IndexError` |
+| `est_vide()` | `File()` / after `enfiler(1)` | `True` / `False` |
+| `__len__()` | `enfiler(1)`, `enfiler(2)`, `defiler()`, `enfiler(3)` | `len(f) == 2` |
+
+Mixed sequence (the one that catches mistakes): `enfiler(1)`, `enfiler(2)`, `defiler()` → `1`; `enfiler(3)`, `enfiler(4)` → `len == 3`; then `defiler()` three times → `2`, `3`, `4`; `est_vide() == True`.
+
+- **Done when:** the File tests pass (`test_fifo_melange`, `test_defiler_vide`). Push it to `main`: `bfs` needs it.
 
 ### 4. `Entrepot` base
-- **What:** store P, Q, the graine and one `random.Random(graine)`; keep track of which walls are open; `voisins(case)` returns the open neighbours in **N, S, E, W** order; `nb_passages()` counts open walls.
-- **Done when:** a fresh 16 x 24 warehouse has 0 passages and `voisins` is symmetric. The 2 x 2 and 3 x 3 examples in the docstrings match.
 
-### 5. `generer_dfs` (Q3)
-- **What:** the perfect maze with your Pile (random start, carve to a random unvisited neighbour, pop when stuck).
-- **Done when:** 383 passages, every cell reachable from (0, 0), `voisins` symmetric.
-- **Note:** the reachability test calls the Part 2 `bfs`, so it errors until `bfs` exists.
+- **File:** `slp/entrepot.py`.
+- **What:** a class. Attributes you need at least:
+  - `self.P`, `self.Q`: ints (16 and 24 for the real warehouse);
+  - `self.graine`: int (G);
+  - one `random.Random(graine)` object, kept for `generer_dfs` and then `ouvrir_passages`;
+  - the open passages. How you store them is your choice. Two common options: a `set` of pairs of cells (store each pair once, for example the smaller cell first), or a `dict` from each cell to the `set` of cells it opens onto. The other parts only call `voisins()` and `cout()`, so they don't depend on it.
 
-### 6. `ouvrir_passages(k)` (Q4)
-- **What:** open k more interior walls chosen at random among the closed ones, with the same random generator, after `generer_dfs`.
-- **Done when:** 383 + k passages (434 for G = 2026).
-- **Push after this step:** the Part 2 and Part 3 teams can now run on the real warehouse.
+| Method | Example input | Expected output |
+| --- | --- | --- |
+| `Entrepot(P, Q, graine)` | `Entrepot(2, 2, 2026)` | an object with `e.P == 2`, `e.Q == 2`, every wall closed |
+| `nb_passages()` | the fresh 2 x 2 above | `0` (an int; each passage counted once) |
+| `voisins(case)` | the fresh 2 x 2, `voisins((0, 0))` | `[]` |
+| `voisins(case)` | 2 x 2 with all 4 passages open, `voisins((0, 0))` | `[(1, 0), (0, 1)]` (south, then east) |
+| `voisins(case)` | same grid, `voisins((1, 1))` | `[(0, 1), (1, 0)]` (north, then west) |
+| `voisins(case)` | 3 x 3 with every passage open, `voisins((1, 1))` | `[(0, 1), (2, 1), (1, 2), (1, 0)]` |
+
+`voisins` always returns a list of cells in the order **north, south, east, west**, skipping walls and cells outside the grid. It must be symmetric: if `b` is in `voisins(a)`, then `a` is in `voisins(b)`.
+
+- **Done when:** the 2 x 2 and 3 x 3 examples match.
+
+### 5. `generer_dfs` (Q3, 4 pts)
+
+- **File:** `slp/entrepot.py`.
+- **What:** a method with no input other than `self`. It returns `None` and changes the stored passages. It uses your `Pile` and the warehouse's own random generator. The method is described in the subject, Q3 a and b.
+- **What you can check** (the maze itself depends on G, so there is no fixed picture to compare with):
+
+| Call | Expected result |
+| --- | --- |
+| `Entrepot(2, 2, g)`, then `generer_dfs()` | `nb_passages() == 3`: one wall of the 4 stays closed |
+| `Entrepot(3, 3, g)`, then `generer_dfs()` | `nb_passages() == 8` (out of 12 interior walls) |
+| `Entrepot(16, 24, G)`, then `generer_dfs()` | `nb_passages() == 383` (out of 728 interior walls) |
+| the same G twice | exactly the same `voisins()` for every cell |
+| any G | every cell reachable from `(0, 0)`; no passage through the outer border |
+
+- **Done when:** `test_383_passages`, `test_symetrie_voisins` and `test_reproductible` pass. `test_toutes_atteignables` calls the Part 2 `bfs`, so it errors until that exists.
+
+### 6. `ouvrir_passages(k)` (Q4, 3 pts)
+
+- **File:** `slp/entrepot.py`.
+- **What:** a method. Input `k` is an int; it returns `None`. It opens k more interior walls among the closed ones, with the same random generator, after `generer_dfs`.
+
+| Call | Expected result |
+| --- | --- |
+| 2 x 2 after `generer_dfs()` (3 passages), `ouvrir_passages(1)` | `nb_passages() == 4`, and then `voisins((0, 0)) == [(1, 0), (0, 1)]` |
+| 16 x 24 after `generer_dfs()`, `ouvrir_passages(k)` | `nb_passages() == 383 + k` |
+| G = 2026, so k = 51 | `nb_passages() == 434` |
+
+After the maze, 728 − 383 = 345 interior walls are still closed, so any k from 40 to 70 fits.
+
+- **Done when:** `test_ouvrir_passages` and `test_bord_ferme` pass. Push to `main`: Parts 2 and 3 can now run on the real warehouse.
 
 ### 7. `cout(case)` (Q5)
-- **What:** cluttered zone = 3 (Manhattan distance up to 2 from point 0 or point 7), slippery = 2 (18 cells drawn with a new `random.Random(G)`), aisle = 1.
-- **Done when:** 22 cells cost 3 and 18 cost 2.
 
-### 8. `afficher` (Q5)
-- **What:** matplotlib drawing of the walls, cells coloured by cost, the 12 points numbered, and optional paths and explored cells. Return the figure.
-- **Done when:** it looks like Figure 2 of the subject, and it can draw a path given as a list of cells.
+- **File:** `slp/entrepot.py`.
+- **What:** a method. Input: a cell. Output: an int, `3`, `2` or `1`, the cost of entering that cell.
+  - `3`: cluttered zone, Manhattan distance up to 2 from point 0 `(8, 23)` or point 7 `(10, 10)`. That's 22 cells.
+  - `2`: slippery floor. 18 cells, drawn with a new `random.Random(G)` among the 352 ordinary cells that aren't points of interest, sorted row by row. Store them once, for example as a `set` of 18 cells.
+  - `1`: everything else.
+
+| Input | Output | Why |
+| --- | --- | --- |
+| `cout((8, 23))` | `3` | the dock itself |
+| `cout((9, 22))` | `3` | distance 2 from the dock |
+| `cout((6, 23))` | `3` | distance 2 from the dock |
+| `cout((10, 10))` | `3` | the sorting zone |
+| `cout((10, 12))` | `3` | distance 2 from the sorting zone |
+| `cout((11, 11))` | `3` | distance 2 from the sorting zone |
+| `cout((1, 3))` | `1` | point 1, far from both zones; points are never slippery |
+| `cout((4, 22))` | `1` | point 11, distance 5 from the dock |
+| `cout((10, 13))` | `1` or `2` | an ordinary cell: depends on G |
+
+- **Done when:** over the 384 cells, exactly 22 give `3`, 18 give `2` and 344 give `1`; none of the 12 points gives `2` (`test_valeurs_de_controle`, `test_points_jamais_glissants`).
+
+### 8. `afficher(chemins=None, explores=None)` (Q5, 4 pts with `cout`)
+
+- **File:** `slp/entrepot.py`.
+- **What:** a method that draws with matplotlib and returns the figure (a `matplotlib.figure.Figure`), so you can call `fig.savefig(...)`.
+  - `chemins`: `None`, or a list of paths (each path a list of cells).
+  - `explores`: `None`, or a set or list of cells.
+  - The drawing shows: the 16 x 24 grid with row 0 at the top; walls in black, border included; each cell coloured by `cout()` with a legend; the 12 points numbered 0 to 11; each path as a line through cell centres; explored cells shaded.
+
+| Example call | Expected output |
+| --- | --- |
+| `e.afficher()` | a figure of the warehouse alone, like Figure 2 of the subject |
+| `e.afficher(chemins=[[(8, 23), (8, 22), (7, 22)]])` | the same, plus one 2-step path |
+| `e.afficher(chemins=[c1, c2], explores={(8, 23), (8, 22)})` | two paths and 2 shaded cells |
+
+- **Done when:** all three calls run without error and the first one looks like Figure 2.
 
 ### 9. Part 1 checks and figures
-- **What:** fill `experiences/partie1.py` so it prints the control values (383, k, 383 + k, 22, 18, 344) and saves `journal/figures/labyrinthe.png` and `entrepot.png`.
+
+- **File:** `experiences/partie1.py`. These are helpers that call your code, not graded algorithms.
+
+| Function | Example input | Expected output |
+| --- | --- | --- |
+| `construire_entrepot(g, ouvrir=True)` | `construire_entrepot(2026, ouvrir=False)` | an `Entrepot` with `nb_passages() == 383` |
+| `construire_entrepot(g, ouvrir=True)` | `construire_entrepot(2026)` | an `Entrepot` with `nb_passages() == 434` |
+| `controles_partie1(g)` | `2026` | a dict: `{"passages_labyrinthe": 383, "k": 51, "passages_entrepot": 434, "cases_cout_3": 22, "cases_cout_2": 18, "cases_cout_1": 344}` |
+| `figures_partie1(g)` | `2026` | a list of the 2 files written: `["journal/figures/labyrinthe.png", "journal/figures/entrepot.png"]` |
+
 - **Done when:** `python -m experiences.partie1` runs from a clean clone and gives the same numbers twice.
 
 ### 10. Analyses
-- **Q2:** why `defiler` is O(1) amortised.
-- **Q3:** why 383 passages plus "all cells reachable" means no cycle (a tree).
-- **Q4:** paths without detour before and after opening k walls; why Part 2 needs it. Run the Part 2 `bfs` and `dfs` on both versions, so this waits on that team.
-- **Where:** the journal and the notebook. Be ready to explain every line at the oral: any member can be asked about any part.
+
+- **Files:** `journal/journal.md` and the notebook, sections Q2 to Q5.
+- **Q2:** why `defiler` is O(1) amortised although one call can cost O(n).
+- **Q3:** why "383 passages" plus "every cell reachable" together prove there is no loop (think of the definition of a tree).
+- **Q4:** how many paths without detour link two cells in the perfect maze, then after opening k walls; why Part 2 needs this. Run the Part 2 `bfs` and `dfs` on both versions, so this waits on that team.
+- **Q5:** show the two figures and the control values from task 9.
+- Be ready to explain every line at the oral: any member can be asked about any part.
 
 ## Visualizer and 3D demo (not graded, AI may build it)
 
