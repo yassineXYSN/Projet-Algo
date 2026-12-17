@@ -1,43 +1,25 @@
-
-class Node:
-    def __init__(self, val= None, next= None):
-        self.val = val
-        self.next = next
-
 class Pile:
-
     def __init__(self):
-        self.top = None
+        self._items = []
 
     def empiler(self, x):
-        new_node = Node(x, self.top)
-        self.top = new_node
-        return None
+        self._items.append(x)
 
-        
     def depiler(self):
-        if self.top == None:
-            raise IndexError
-        else :
-            val = self.top.val          
-            self.top = self.top.next
-            return val
+        if self.est_vide():
+            raise IndexError("La pile est vide")
+        return self._items.pop()
 
     def sommet(self):
-        if self.top != None:
-            return(self.top.val)
-        else: raise IndexError
+        if self.est_vide():
+            raise IndexError("La pile est vide")
+        return self._items[-1]
 
     def est_vide(self) -> bool:
-        return self.top is None
+        return len(self._items) == 0
 
-    def __len__(self):
-        aux_p = self.top
-        l = 0
-        while aux_p is not None:
-            l+=1
-            aux_p = aux_p.next
-        return l
+    def __len__(self) -> int:
+        return len(self._items)
 
 class File:
 #Methode de deux piles
