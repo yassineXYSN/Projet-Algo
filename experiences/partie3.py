@@ -1,4 +1,4 @@
-"""Expériences — Partie 3 (M4, M5, M6).
+"""Expériences — Partie 3.
 
 Ce script produit les tableaux et courbes du journal pour :
   - Question 12 : La matrice des coûts

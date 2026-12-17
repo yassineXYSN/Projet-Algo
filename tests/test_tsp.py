@@ -1,4 +1,4 @@
-"""Questions 12 à 18 (Membres 4, 5, 6) et bonus (Membre 2), Annexes B2, B3, B4."""
+"""Questions 12 à 18 et bonus, Annexes B2, B3, B4."""
 import random
 import unittest
 

@@ -13,4 +13,4 @@ Données :
 - `python -m tools.export_world` écrit `traces/world.json` (murs, coûts, points d'intérêt).
 - `python -m tools.record a_star 0 5` écrit une trace d'exécution dans `traces/`.
 
-Tickets V1 à V9 : voir le document de plan de l'équipe.
+Tâches V1 à V9 : voir [`docs/part1-tasks.md`](../docs/part1-tasks.md).

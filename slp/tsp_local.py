@@ -1,6 +1,6 @@
 """Partie 3.3 : recherche locale et recuit simulé (Questions 15 et 16).
 
-Responsable : Membre 5. Le quai (0) reste toujours en tête de la tournée.
+Le quai (0) reste toujours en tête de la tournée.
 Aucune fonction ne modifie la tournée reçue : elle renvoie une nouvelle liste.
 Attention : M n'est pas forcément symétrique, recalculer le coût complet après une inversion.
 """

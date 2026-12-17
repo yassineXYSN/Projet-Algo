@@ -1,4 +1,4 @@
-"""Expériences — Bonus (M2).
+"""Expériences — Bonus.
 
 Ce script produit les tableaux et courbes du journal pour :
   - Question 24 : Branch and Bound contre Held-Karp

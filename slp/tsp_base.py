@@ -1,6 +1,5 @@
 """Partie 3.1 : préparation de la tournée (Questions 12 et 13, entrée de la Question 18).
 
-Responsable : Membre 4.
 M est une liste de listes d'entiers : M[i][j] = coût du chemin A* (Manhattan) du point i au point j.
 Une tournée est une liste d'indices qui commence par 0, sans 0 final ; son coût inclut le retour au quai.
 """

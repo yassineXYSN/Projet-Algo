@@ -1,4 +1,4 @@
-"""Partie 3.4 : algorithme génétique (Question 17). Responsable : Membre 6.
+"""Partie 3.4 : algorithme génétique (Question 17).
 
 Le quai (0) reste toujours en tête : croisement et mutation ne portent que sur les 11 autres zones.
 """

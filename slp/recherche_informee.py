@@ -1,6 +1,6 @@
 """Partie 2.1 et 2.2 : coût uniforme, A*, glouton et heuristiques (Questions 8, 9, 10).
 
-Responsable : Membre 3. Même format de retour que recherche_aveugle :
+Même format de retour que recherche_aveugle :
 (chemin, cout, nb_explores). File de priorité avec heapq ; à priorité égale,
 on départage par ordre d'insertion.
 """

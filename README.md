@@ -6,7 +6,18 @@ Projet final « Problem Solving & Algorithm Engineering », classe 1C IA, Dr. Hi
 Un entrepôt, un robot, une journée de travail : plan de l'entrepôt (Partie 1), chemins (Partie 2),
 tournée (Partie 3), rayonnage (Partie 4), bonus Branch and Bound.
 
-**Qui fait quoi :** chaque membre a sa fiche dans [`docs/members/`](docs/members/README.md) (ses tâches, ses tests, et les règles à donner à son agent IA).
+**Répartition :** l'équipe suit les 4 parties du sujet.
+
+| Partie | Questions | Qui |
+| --- | --- | --- |
+| Partie 1 — Le plan de l'entrepôt (14 pts) | Q1 à Q5 | Yassine, avec la visualisation 3D |
+| Partie 2 — Le robot en route (24 pts) | Q6 à Q11 | reste de l'équipe |
+| Partie 3 — La grande tournée (30 pts) | Q12 à Q18 | reste de l'équipe |
+| Partie 4 — Le rayonnage (22 pts) | Q19 à Q23 | reste de l'équipe |
+| Bonus — Branch and Bound (+5) | Q24 | à décider |
+
+Les tâches de la Partie 1 et de la visualisation, dans l'ordre : [`docs/part1-tasks.md`](docs/part1-tasks.md).
+La Partie 1 passe en premier : les Parties 2 et 3 utilisent `Pile`, `File`, `voisins` et `cout`.
 
 ## Installation
 
@@ -35,29 +46,29 @@ cd viz && npm install && npm run dev
 ```
 
 Tant qu'une fonction n'est pas écrite, elle lève `NotImplementedError` et ses tests échouent :
-c'est normal. Chaque membre rend ses tests verts dans son propre module.
+c'est normal. Chaque partie rend ses tests verts dans ses propres modules.
 
 ## Organisation du dépôt
 
-| Dossier / fichier | Contenu | Responsable |
+| Dossier / fichier | Contenu | Partie |
 | --- | --- | --- |
-| `slp/config.py` | G, P, Q, les 12 points d'intérêt, k, valeurs de contrôle | Membre 1 |
-| `slp/structures.py` | `Pile`, `File` | Membre 1 |
-| `slp/entrepot.py` | `Entrepot` : génération (M1), `cout` et `afficher` (M2) | Membres 1 et 2 |
-| `slp/recherche_aveugle.py` | `bfs` (M2), `dfs` (M1) | Membres 1 et 2 |
-| `slp/recherche_informee.py` | `cout_uniforme`, `a_star`, heuristiques, `glouton` | Membre 3 |
-| `slp/tsp_base.py` | `matrice_couts`, `cout_tournee`, `plus_proche_voisin`, `instance_30` | Membre 4 |
-| `slp/tsp_exact.py` | `held_karp` (M5), `branch_and_bound` (M2, bonus) | Membres 5 et 2 |
-| `slp/tsp_local.py` | `descente_2opt`, voisinages, `recuit_simule` | Membre 5 |
-| `slp/tsp_genetique.py` | `croisement_ox`, tournoi, mutation, `algo_genetique` | Membre 6 |
-| `slp/csp.py` | `CSP`, `rayonnage`, `backtracking` (M7), `ac3` (M2) | Membres 7 et 2 |
-| `slp/trace.py` | Enregistreur d'événements pour la visualisation (inactif par défaut) | Membre 1 |
-| `experiences/` | Un script par partie : tableaux et courbes du journal | chaque responsable |
-| `tests/` | Tests `unittest`, dont les jeux d'essai de l'Annexe B | chaque responsable |
-| `notebook/` | Le notebook exécuté (livrable officiel) | Membre 1 |
-| `journal/` | Journal d'expériences : tableaux, courbes, interprétations | Membre 4 |
-| `tools/` | Export de l'entrepôt et des traces JSON pour la visualisation | lead visualisation |
-| `viz/` | Visualisation 3D (Three.js), ne fait pas partie du code noté | lead visualisation |
+| `slp/config.py` | G, P, Q, les 12 points d'intérêt, k, valeurs de contrôle | commun |
+| `slp/structures.py` | `Pile`, `File` | Partie 1 |
+| `slp/entrepot.py` | `Entrepot` : génération, `voisins`, passages, `cout`, `afficher` | Partie 1 |
+| `slp/recherche_aveugle.py` | `bfs`, `dfs` | Partie 2 |
+| `slp/recherche_informee.py` | `cout_uniforme`, `a_star`, heuristiques, `glouton` | Partie 2 |
+| `slp/tsp_base.py` | `matrice_couts`, `cout_tournee`, `plus_proche_voisin`, `instance_30` | Partie 3 |
+| `slp/tsp_exact.py` | `held_karp`, `branch_and_bound` (bonus) | Partie 3 et bonus |
+| `slp/tsp_local.py` | `descente_2opt`, voisinages, `recuit_simule` | Partie 3 |
+| `slp/tsp_genetique.py` | `croisement_ox`, tournoi, mutation, `algo_genetique` | Partie 3 |
+| `slp/csp.py` | `CSP`, `rayonnage`, `backtracking`, `ac3` | Partie 4 |
+| `slp/trace.py` | Enregistreur d'événements pour la visualisation (inactif par défaut) | visualisation |
+| `experiences/` | Un script par partie : tableaux et courbes du journal | chaque partie |
+| `tests/` | Tests `unittest`, dont les jeux d'essai de l'Annexe B | chaque partie |
+| `notebook/` | Le notebook exécuté (livrable officiel) | toute l'équipe |
+| `journal/` | Journal d'expériences : tableaux, courbes, interprétations | toute l'équipe |
+| `tools/` | Export de l'entrepôt et des traces JSON pour la visualisation | visualisation |
+| `viz/` | Visualisation 3D (Three.js), ne fait pas partie du code noté | visualisation |
 | `traces/` | Traces JSON générées (non versionnées) | |
 
 ## Règles communes (contrat d'interface)
@@ -74,6 +85,6 @@ c'est normal. Chaque membre rend ses tests verts dans son propre module.
 
 ## Workflow Git
 
-Une branche par ticket (`m3/a-star`), une Pull Request par ticket, titre commençant par l'identifiant
-du ticket (`M3-3 a_star`). Le binôme de relecture relit, l'intégrateur fusionne. Personne ne pousse
+Une branche par tâche, nommée d'après la partie (`p1/pile`, `p2/a-star`), une Pull Request par tâche,
+titre commençant par la question (`Q1 Pile`). Un autre membre relit avant la fusion. Personne ne pousse
 directement sur `main`.

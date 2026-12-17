@@ -1,4 +1,4 @@
-// Point de départ du visualiseur 3D (tickets V1 à V9 du plan).
+// Point de départ du visualiseur 3D (tâches V1 à V9, voir docs/part1-tasks.md).
 // V1 : dessiner l'entrepôt à partir de traces/world.json (écrit par `python -m tools.export_world`).
 // Tant que ce fichier n'existe pas, on affiche une grille vide 16 x 24 pour vérifier la scène.
 import * as THREE from "three";

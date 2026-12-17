@@ -1,4 +1,4 @@
-"""Questions 19 à 23 (Membres 7 et 2)."""
+"""Questions 19 à 23."""
 import unittest
 
 from slp.csp import VARIABLES, ac3, backtracking, rayonnage, rayonnage_camera, verifier

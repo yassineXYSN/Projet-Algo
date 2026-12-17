@@ -1,4 +1,4 @@
-"""Partie 1.1 : structures de données (Questions 1 et 2). Bloc B1 (Option B) ; Membre 1 dans le plan actuel.
+"""Partie 1.1 : structures de données (Questions 1 et 2).
 
 À REMPLIR : chaque méthode ci-dessous lève NotImplementedError. Remplacez ce `raise` par votre code.
 Les exemples des docstrings montrent ce que la méthode doit faire ; ils ne disent pas comment.

@@ -1,4 +1,4 @@
-"""Expériences — Partie 2 (M2, M1, M3, M4).
+"""Expériences — Partie 2.
 
 Ce script produit les tableaux et courbes du journal pour :
   - Question 6 : BFS, le plus court chemin en nombre de pas

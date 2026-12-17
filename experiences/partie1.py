@@ -1,4 +1,4 @@
-"""Expériences — Partie 1 (bloc B1 ; M1 et M2 dans le plan actuel).
+"""Expériences — Partie 1.
 
 Ce script produit les tableaux et figures du journal pour les Questions 1 à 5.
 À REMPLIR : les fonctions ci-dessous lèvent NotImplementedError. Ce ne sont pas des algorithmes

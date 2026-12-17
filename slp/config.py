@@ -1,6 +1,6 @@
 """Constantes partagées par tout le projet (contrat d'interface).
 
-Responsable : Membre 1. Toute modification passe par une Pull Request vue par toute l'équipe.
+Toute modification passe par une Pull Request vue par toute l'équipe.
 """
 
 # Graine du groupe : G = (somme des numéros d'inscription Esprit, sans les lettres) mod 10 000.

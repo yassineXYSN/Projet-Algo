@@ -1,7 +1,4 @@
-"""Partie 3.2 et bonus : méthodes exactes (Questions 14 et 24).
-
-Responsables : Membre 5 (held_karp), Membre 2 (branch_and_bound, bonus).
-"""
+"""Partie 3.2 et bonus : méthodes exactes (Questions 14 et 24)."""
 
 
 def held_karp(M):

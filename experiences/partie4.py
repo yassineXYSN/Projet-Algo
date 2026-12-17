@@ -1,4 +1,4 @@
-"""Expériences — Partie 4 (M7, M2).
+"""Expériences — Partie 4.
 
 Ce script produit les tableaux et courbes du journal pour :
   - Question 19 : Modéliser

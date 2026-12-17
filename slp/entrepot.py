@@ -1,6 +1,4 @@
-"""Partie 1.2 : l'entrepôt (Questions 3, 4 et 5). Bloc B1 (Option B).
-
-Plan actuel : Membre 1 (génération, voisins, passages), Membre 2 (cout, afficher).
+"""Partie 1.2 : l'entrepôt (Questions 3, 4 et 5).
 
 À REMPLIR : chaque méthode ci-dessous lève NotImplementedError. Remplacez ce `raise` par votre code.
 Les exemples des docstrings montrent ce que la méthode doit faire ; ils ne disent pas comment.

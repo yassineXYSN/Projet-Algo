@@ -1,4 +1,4 @@
-"""Questions 6 à 10 (Membres 1, 2, 3), Annexe B1 et trajets T1, T2."""
+"""Questions 6 à 10, Annexe B1 et trajets T1, T2."""
 import math
 import unittest
 

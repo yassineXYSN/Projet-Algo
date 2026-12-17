@@ -1,4 +1,4 @@
-"""Questions 3, 4 et 5 (Membres 1 et 2)."""
+"""Questions 3, 4 et 5."""
 import unittest
 
 from outils_test import G_TEST

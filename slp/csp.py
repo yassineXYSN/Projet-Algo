@@ -1,6 +1,5 @@
 """Partie 4 : le rayonnage (Questions 19 à 23).
 
-Responsables : Membre 7 (CSP, rayonnage, backtracking), Membre 2 (ac3, contrainte caméra).
 Une contrainte binaire est un triplet (X, Y, fonction) où fonction(valeur_X, valeur_Y) renvoie un booléen.
 Les contraintes unaires réduisent directement les domaines.
 """
@@ -36,7 +35,7 @@ def rayonnage():
 
 
 def rayonnage_camera():
-    """Question 23 (Membre 2) : le rayonnage plus FR, UR, EL dans {1, 2}."""
+    """Question 23 : le rayonnage plus FR, UR, EL dans {1, 2}."""
     raise NotImplementedError
 
 
@@ -61,7 +60,7 @@ def backtracking(csp, mrv=False, fc=False, toutes=False):
 
 
 def ac3(csp):
-    """Question 22 (Membre 2) : rend tous les arcs cohérents en réduisant csp en place.
+    """Question 22 : rend tous les arcs cohérents en réduisant csp en place.
 
     Renvoie False si un domaine devient vide, True sinon.
     """

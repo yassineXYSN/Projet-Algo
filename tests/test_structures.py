@@ -1,4 +1,4 @@
-"""Questions 1 et 2 (Membre 1)."""
+"""Questions 1 et 2."""
 import unittest
 
 from slp.structures import File, Pile
