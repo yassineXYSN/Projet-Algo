@@ -55,7 +55,7 @@ class File:
         elif self.sortie.est_vide():
             while not self.entree.est_vide():
                 self.sortie.empiler(self.entree.depiler())
-            return self.sortie.depiler()
+        return self.sortie.depiler()
 
 
     def est_vide(self):
