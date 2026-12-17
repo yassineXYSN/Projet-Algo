@@ -29,7 +29,7 @@ class Pile:
         else: raise IndexError
 
     def est_vide(self) -> bool:
-        return self._sommet is None
+        return self.top is None
 
     def __len__(self):
         aux_p = self.top
