@@ -1,16 +1,49 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Smart Logistics Planner — visualiseur</title>
-    <style>
-      html, body { margin: 0; height: 100%; background: #0e1116; color: #e6e6e6; font-family: system-ui, sans-serif; }
-      #info { position: absolute; top: 12px; left: 12px; padding: 8px 12px; background: rgba(0,0,0,.5); border-radius: 6px; font-size: 14px; }
-    </style>
+    <meta name="theme-color" content="#15302b" />
+    <title>Smart Logistics Planner, 3D warehouse</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2315302b'/%3E%3Cpath d='M3 12V4h2v3h6V4h2v8h-2V9H5v3z' fill='%23ffa51f'/%3E%3C/svg%3E" />
   </head>
   <body>
-    <div id="info">Chargement…</div>
+    <canvas id="stage" aria-label="3D view of the warehouse"></canvas>
+    <main id="ui" hidden>
+      <div id="sides"></div>
+      <div id="dock">
+        <div id="legend"></div>
+        <div id="bar" role="toolbar" aria-label="Playback">
+          <div class="keys">
+            <button id="back" title="Step back (Left arrow)" aria-label="Step back"><svg viewBox="0 0 20 20"><path d="M15 4.5v11L7 10zM5 4.5v11" /></svg></button>
+            <button id="play" title="Play or pause (Space)" aria-label="Play"><svg viewBox="0 0 20 20"><path class="i-play" d="M6 3.5v13L16.5 10z" /><path class="i-pause" d="M6.5 4v12M13.5 4v12" /></svg></button>
+            <button id="next" title="Step forward (Right arrow)" aria-label="Step forward"><svg viewBox="0 0 20 20"><path d="M5 4.5v11l8-5.5zM15 4.5v11" /></svg></button>
+          </div>
+          <div class="scrub">
+            <div id="ticks" aria-hidden="true"></div>
+            <input id="time" type="range" min="0" max="1" step="any" value="0" aria-label="Timeline" />
+          </div>
+          <output id="clock">0.0 s</output>
+          <label class="speed">Speed
+            <select id="speed">
+              <option value="0.25">0.25×</option>
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+              <option value="4">4×</option>
+              <option value="8">8×</option>
+            </select>
+          </label>
+          <div id="cameras" class="segments" role="group" aria-label="Camera">
+            <button data-mode="orbit" title="Orbit camera (1)" aria-pressed="true">Orbit</button>
+            <button data-mode="top" title="Top-down camera (2)" aria-pressed="false">Top</button>
+            <button data-mode="cinematic" title="Cinematic camera (3)" aria-pressed="false">Cinematic</button>
+          </div>
+          <button id="compare" class="toggle" title="Compare two algorithms (C)" aria-pressed="false">Compare</button>
+        </div>
+      </div>
+    </main>
+    <div id="message" role="status">Loading the warehouse</div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

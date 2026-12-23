@@ -1,0 +1,86 @@
+// Formats written by tools/export_scene.py and tools/export_runs.py.
+
+export type Cell = [number, number]; // [row, col], row 0 at the north
+
+export interface SceneData {
+  rows: number;
+  cols: number;
+  G: number;
+  seed: number;
+  k: number;
+  passages: number;
+  sources: { walls: string; costs: string };
+  wallsV: number[][]; // wall between (r, c) and (r, c + 1), 1 = closed
+  wallsH: number[][]; // wall between (r, c) and (r + 1, c)
+  costs: number[][];
+  points: { cell: Cell; name: string; kind: "dock" | "zone" | "sorting" | "charger" }[];
+}
+
+interface Base {
+  id: string;
+  label: string;
+  part: number;
+}
+
+export interface MazeRun extends Base {
+  family: "maze";
+  steps: (Cell | 0)[]; // a cell is pushed on the stack, 0 pops it
+  opened: [Cell, Cell][];
+  carved: number;
+  ms: number;
+}
+
+export interface Trip {
+  from: number;
+  to: number;
+  steps: [Cell, Cell[]][]; // expanded cell, cells it added to the frontier
+  path: Cell[];
+  cost: number | null;
+  explored: number;
+  ms: number;
+}
+
+export interface SearchRun extends Base {
+  family: "search";
+  trips: Record<string, Trip>;
+}
+
+export interface TourRun extends Base {
+  family: "tour";
+  tour: number[];
+  cost: number;
+  ms: number;
+  provisional: boolean;
+  evolution: { tour: number[]; cost: number }[];
+  legs: { path: Cell[]; cost: number }[];
+  count?: number;
+  countLabel?: string;
+}
+
+export interface CspRun extends Base {
+  family: "csp";
+  steps: ["assign" | "unassign", string, number][];
+  solution: Record<string, number> | null;
+  nodes: number;
+  backtracks: number;
+  slots: number;
+  ms: number;
+}
+
+export type Run = MazeRun | SearchRun | TourRun | CspRun;
+
+export interface RunsData {
+  G: number;
+  provisionalLegs: boolean;
+  runs: Run[];
+  unavailable: { id: string; label: string; part: number; status: string }[];
+}
+
+async function json<T>(name: string): Promise<T> {
+  const response = await fetch(`${import.meta.env.BASE_URL}${name}`, { cache: "no-cache" });
+  // Vite answers index.html for a missing file, so the content type is the real test.
+  if (!response.ok || !response.headers.get("content-type")?.includes("json")) throw new Error(name);
+  return response.json();
+}
+
+export const load = () => Promise.all([json<SceneData>("scene.json"), json<RunsData>("runs.json")]);

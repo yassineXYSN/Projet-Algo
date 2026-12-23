@@ -1,106 +1,177 @@
-// Point de départ du visualiseur 3D (tâches V1 à V9, voir docs/part1-tasks.md).
-// V1 : dessiner l'entrepôt à partir de traces/world.json (écrit par `python -m tools.export_world`).
-// Tant que ce fichier n'existe pas, on affiche une grille vide 16 x 24 pour vérifier la scène.
+import "@fontsource-variable/archivo/standard.css";
+import "./style.css";
 import * as THREE from "three";
-import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { Cameras, type Mode } from "./cameras";
+import { load } from "./data";
+import { buildHall } from "./hall";
+import { Post } from "./post";
+import { FONT } from "./textures";
+import { compile, type Timeline } from "./timeline";
+import { Ui, type Choice } from "./ui";
+import { View } from "./view";
 
-type Case = [number, number];
-interface Monde {
-  G: number | null;
-  P: number;
-  Q: number;
-  points: Case[];
-  couts: number[][];
-  passages: [Case, Case][];
-}
+const message = document.getElementById("message")!;
 
-const info = document.getElementById("info")!;
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 500);
-camera.position.set(12, 26, 30);
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(innerWidth, innerHeight);
-document.body.appendChild(renderer.domElement);
-const controles = new OrbitControls(camera, renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, 1.2));
-const soleil = new THREE.DirectionalLight(0xffffff, 1.5);
-soleil.position.set(10, 30, 10);
-scene.add(soleil);
+async function start() {
+  const [data, runs] = await load();
+  if (!runs.runs.length) throw new Error("runs.json");
+  await Promise.all([document.fonts.load(`800 36px ${FONT}`), document.fonts.load(`650 34px ${FONT}`)]);
 
-const COULEUR_COUT: Record<number, number> = { 1: 0x3a3f47, 2: 0x2f6fb0, 3: 0xb0702f };
+  const canvas = document.getElementById("stage") as HTMLCanvasElement;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1.05;
 
-function dessinerSol(P: number, Q: number, couts?: number[][]) {
-  const geo = new THREE.BoxGeometry(0.95, 0.1, 0.95);
-  for (let l = 0; l < P; l++) {
-    for (let c = 0; c < Q; c++) {
-      const cout = couts ? couts[l][c] : 1;
-      const mat = new THREE.MeshStandardMaterial({ color: COULEUR_COUT[cout] ?? 0x3a3f47 });
-      const dalle = new THREE.Mesh(geo, mat);
-      dalle.position.set(c - Q / 2, 0, l - P / 2);
-      scene.add(dalle);
+  const scene = new THREE.Scene();
+  buildHall(scene, data, renderer);
+  const cameras = new Cameras(data, canvas);
+
+  const post = new Post(renderer);
+
+  // One view per side. The second one is only built when it's first used.
+  const sides: View[] = [];
+  const side = (i: number) => {
+    if (!sides[i]) scene.add((sides[i] = new View(data)).group);
+    return sides[i];
+  };
+
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let choices: Choice[] = [{ run: runs.runs[0].id, trip: "T1" }];
+  let timelines: Timeline[] = [];
+  let duration = 1;
+  let t = 0;
+  let clock = 0;
+  let speed = 1;
+  let playing = !calm;
+  // Picture quality, best first: pixels per CSS pixel and MSAA samples.
+  const quality = [[Math.min(devicePixelRatio, 1.5), 4], [Math.min(devicePixelRatio, 1), 4], [1, 2], [0.85, 2], [0.7, 2]];
+  let level = 0;
+
+  const resize = () => {
+    const w = innerWidth / choices.length;
+    const [ratio, samples] = quality[level];
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(innerWidth, innerHeight, false);
+    post.setSize(Math.floor(w * ratio), Math.floor(innerHeight * ratio), samples);
+    cameras.resize(w, innerHeight, choices.length > 1);
+  };
+
+  const refresh = () => {
+    timelines = choices.map((c) => compile(data, runs.runs.find((r) => r.id === c.run)!, c.trip));
+    duration = Math.max(...timelines.map((tl) => tl.duration));
+    timelines.forEach((tl, i) => side(i).setRun(tl));
+    ui.layout(choices, timelines, duration);
+    const shelf = timelines.every((tl) => tl.run.family === "csp");
+    if (shelf !== cameras.shelf) {
+      cameras.shelf = shelf;
+      cameras.setMode(cameras.mode);
     }
-  }
-  controles.target.set(0, 0, 0);
-}
+  };
 
-function dessinerMurs(m: Monde) {
-  // Un mur entre deux cases voisines qui ne sont pas reliées par un passage.
-  const ouverts = new Set(m.passages.map(([a, b]) => `${a}|${b}`));
-  const relie = (a: Case, b: Case) => ouverts.has(`${a}|${b}`) || ouverts.has(`${b}|${a}`);
-  const mat = new THREE.MeshStandardMaterial({ color: 0xd9d9d9 });
-  const murH = new THREE.BoxGeometry(1, 0.8, 0.08);
-  const murV = new THREE.BoxGeometry(0.08, 0.8, 1);
-  for (let l = 0; l < m.P; l++) {
-    for (let c = 0; c < m.Q; c++) {
-      const x = c - m.Q / 2, z = l - m.P / 2;
-      if (l + 1 < m.P && !relie([l, c], [l + 1, c])) {
-        const mur = new THREE.Mesh(murH, mat);
-        mur.position.set(x, 0.4, z + 0.5);
-        scene.add(mur);
+  const restart = () => {
+    t = 0;
+    playing = !calm;
+  };
+
+  const setCamera = (mode: Mode, instant = false) => {
+    cameras.setMode(mode, instant);
+    ui.camera(mode);
+  };
+
+  const ui = new Ui(data, runs, {
+    choose(i, choice) {
+      choices = choices.map((c, j) => (j === i ? choice : { ...c, trip: choice.trip })); // both sides race on the same trip
+      refresh();
+      restart();
+    },
+    toggle() {
+      if (!playing && t >= duration) t = 0;
+      playing = !playing;
+    },
+    step(direction) {
+      playing = false;
+      const marks = timelines.flatMap((tl) => tl.marks);
+      t = direction > 0
+        ? Math.min(duration, ...marks.filter((m) => m > t + 1e-3))
+        : Math.max(0, ...marks.filter((m) => m < t - 1e-3));
+    },
+    scrub(value) {
+      playing = false;
+      t = value;
+    },
+    speed: (value) => (speed = value),
+    camera: (mode) => setCamera(mode),
+    compare() {
+      if (choices.length > 1) choices = [choices[0]];
+      else {
+        // Pick a partner of the same kind: BFS with A* when both exist, else the next one in the list.
+        const current = runs.runs.find((r) => r.id === choices[0].run)!;
+        const peers = runs.runs.filter((r) => r.family === current.family && r.id !== current.id);
+        const other = peers.find((r) => r.id === "a_star" || r.id === "held_karp") ?? peers[0] ?? runs.runs.find((r) => r.id !== current.id) ?? current;
+        choices = [choices[0], { run: other.id, trip: choices[0].trip }];
       }
-      if (c + 1 < m.Q && !relie([l, c], [l, c + 1])) {
-        const mur = new THREE.Mesh(murV, mat);
-        mur.position.set(x + 0.5, 0.4, z);
-        scene.add(mur);
-      }
+      refresh();
+      resize();
+      restart();
+      setCamera(cameras.mode, true);
+    },
+  });
+
+  // Lower the quality if the machine can't hold 60 fps. It never goes back up, to avoid flicker.
+  let slow = 0;
+  const adapt = (dt: number) => {
+    slow = dt > 0.0185 && dt < 0.2 ? slow + 1 : Math.max(0, slow - 1);
+    if (slow > 40 && level < quality.length - 1) {
+      level++;
+      slow = 0;
+      resize();
     }
-  }
-}
+  };
 
-function dessinerPoints(m: Monde) {
-  const geo = new THREE.CylinderGeometry(0.3, 0.3, 0.6, 24);
-  const mat = new THREE.MeshStandardMaterial({ color: 0x41c47a, emissive: 0x0c3a20 });
-  m.points.forEach(([l, c]) => {
-    const p = new THREE.Mesh(geo, mat);
-    p.position.set(c - m.Q / 2, 0.35, l - m.P / 2);
-    scene.add(p);
+  refresh();
+  resize();
+  setCamera("orbit", true);
+  addEventListener("resize", () => {
+    resize();
+    if (cameras.mode !== "cinematic") cameras.setMode(cameras.mode, true);
+  });
+  message.textContent = "";
+
+  // Handle for measuring from the console in development; stripped from the build.
+  if (import.meta.env.DEV) Object.assign(window, { viz: { THREE, quality: () => quality[level], renderer, scene, sides, cameras, post, seek: (v: number) => ((playing = false), (t = v)) } });
+
+  let before = performance.now();
+  renderer.setAnimationLoop((now) => {
+    const dt = Math.min(0.1, (now - before) / 1000);
+    adapt((now - before) / 1000);
+    before = now;
+    clock += dt;
+    if (playing) {
+      t = Math.min(duration, t + dt * speed);
+      if (t >= duration) playing = false;
+    }
+
+    const views = choices.map((_, i) => side(i));
+    views.forEach((view) => view.seek(t, calm ? 0 : clock));
+    const shots = cameras.update(dt, views, t, clock);
+    const w = innerWidth / views.length;
+    renderer.setScissorTest(views.length > 1);
+    views.forEach((view, i) => {
+      for (const other of sides) other.group.visible = other === view;
+      renderer.setViewport(i * w, 0, w, innerHeight);
+      renderer.setScissor(i * w, 0, w, innerHeight);
+      view.face(shots[i]);
+      post.render(scene, shots[i]);
+    });
+    ui.update(t, duration, playing, timelines);
   });
 }
 
-async function charger() {
-  try {
-    const rep = await fetch("/world.json");
-    if (!rep.ok) throw new Error(String(rep.status));
-    const monde: Monde = await rep.json();
-    dessinerSol(monde.P, monde.Q, monde.couts);
-    dessinerMurs(monde);
-    dessinerPoints(monde);
-    info.textContent = `Entrepôt G = ${monde.G} — ${monde.passages.length} passages`;
-  } catch {
-    dessinerSol(16, 24);
-    info.textContent = "Pas encore de traces/world.json : lancez « python -m tools.export_world » quand la Partie 1 est prête.";
-  }
-}
-
-addEventListener("resize", () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
+start().catch((error: Error) => {
+  console.error(error);
+  message.innerHTML = /\.json$/.test(error.message)
+    ? `No warehouse data yet. Run <code>python tools/export_runs.py</code> from the project folder, then reload this page.`
+    : `The 3D view couldn't start: this browser needs WebGL 2. Try a recent Chrome, Edge or Firefox with hardware acceleration turned on.`;
 });
-
-renderer.setAnimationLoop(() => {
-  controles.update();
-  renderer.render(scene, camera);
-});
-
-charger();

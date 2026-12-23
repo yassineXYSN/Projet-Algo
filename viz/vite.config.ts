@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 
-// Les fichiers de ../traces (world.json, traces des algorithmes) sont servis à la racine du site.
+// base "./": the built dist/ folder also works from any sub-path or simple file server.
 export default defineConfig({
-  publicDir: "../traces",
+  base: "./",
+  build: { chunkSizeWarningLimit: 900 },
 });
