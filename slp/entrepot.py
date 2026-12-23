@@ -1,5 +1,6 @@
 """Partie 1.2 : l'entrepôt (Questions 3, 4 et 5)"""
 import random
+from structures import Pile, File
 class Entrepot:
     """Grille P x Q de cases séparées par des murs.
 
@@ -15,26 +16,54 @@ class Entrepot:
         self.colonnes = Q
         self.graine = graine
         self.rng = random.Random(graine)
-
         self.mur_ver = [[True for _ in range(Q - 1)] for _ in range(P)]
-
         self.mur_hor = [[True for _ in range(Q)] for _ in range(P - 1)]
+
+
+    def _cases_adjacentes(self,case: tuple[int,int]):
+        ligne,colonne = case
+        voisins = []
+        if ligne > 0:
+            voisins.append((ligne - 1, colonne))
+        if colonne > 0:
+            voisins.append((ligne, colonne - 1))
+        if ligne < (self.lignes - 1):
+            voisins.append((ligne + 1, colonne))
+        if colonne < (self.colonnes - 1):
+            voisins.append((ligne, colonne + 1))
+        return(voisins)
+
+    def _abattre_mur(self, case1: tuple[int,int], case2: tuple[int,int]):
+        if case1[0] == case2[0]:
+            self.mur_ver[case1[0]][min(case1[1], case2[1])] = False
+        elif case1[1] == case2[1]:
+            self.mur_hor[min(case1[0],case2[0])][ case1[1]] = False
+
                 
     def generer_dfs(self):
-        """Question 3 (4 pts) : génère un labyrinthe parfait avec votre Pile. Ne renvoie rien.
+        visited = set()
+        pile = Pile()
+        case = (self.rng.randint(0, self.P),self.rng.randint(0, self.Q))
+        pile.empiler(case)
+        visited.add(case)
+        while True:
+            voisins = self._cases_adjacentes(pile.sommet())
+            l = list()
+            for i in voisins:
+                if i not in visited:
+                    l.append(i)
+            if len(l>0):
+                choosed = self.rng.choice(l)
+                self._abattre_mur(pile.sommet, choosed)
+                visited.append(choosed)
+                pile.empiler(choosed)
+            else:
+                pile.depiler()
+            if pile.est_vide():
+                break
+        return(True)
 
-        Démarre d'une case tirée au hasard avec le générateur de l'entrepôt ; abat des murs ;
-        à la fin, toutes les cases sont reliées et il n'y a aucune boucle.
-
-        Exemples (vrais pour n'importe quelle graine) :
-            Entrepot(2, 2, g) puis generer_dfs()   -> nb_passages() == 3, il reste 1 mur fermé
-            Entrepot(3, 3, g) puis generer_dfs()   -> nb_passages() == 8
-            Entrepot(16, 24, G) puis generer_dfs() -> nb_passages() == 383
-            même graine deux fois                  -> exactement les mêmes voisins() partout
-            toutes les cases atteignables depuis (0, 0)
-        """
-        raise NotImplementedError
-
+    
     def voisins(self, case):
         """Renvoie la liste des cases accessibles depuis case (voisines sans mur entre elles).
 
