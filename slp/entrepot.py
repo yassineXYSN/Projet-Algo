@@ -2,14 +2,6 @@
 import random
 from slp.structures import Pile, File
 class Entrepot:
-    """Grille P x Q de cases séparées par des murs.
-
-    Utilisation prévue (c'est ce que font les tests et les autres parties) :
-        e = Entrepot(16, 24, G)
-        e.generer_dfs()                                   # labyrinthe parfait : 383 passages
-        e.ouvrir_passages(config.nb_passages_a_ouvrir(G))  # entrepôt : 383 + k passages
-        e.voisins((8, 23)), e.cout((8, 23)), e.afficher()
-    """
 
     def __init__(self, P, Q, graine):
         self.lignes = P
@@ -25,12 +17,12 @@ class Entrepot:
         voisins = []
         if ligne > 0:
             voisins.append((ligne - 1, colonne))
-        if colonne > 0:
-            voisins.append((ligne, colonne - 1))
         if ligne < (self.lignes - 1):
             voisins.append((ligne + 1, colonne))
         if colonne < (self.colonnes - 1):
             voisins.append((ligne, colonne + 1))
+        if colonne > 0:
+            voisins.append((ligne, colonne - 1))
         return(voisins)
 
     def _abattre_mur(self, case1: tuple[int,int], case2: tuple[int,int]):
@@ -70,12 +62,13 @@ class Entrepot:
     
     def voisins(self, case: tuple[int,int]):
         all_voisins = self._cases_adjacentes(case)
+        voisins=[]
         for voisin in all_voisins:
-            if case[0] == voisin[0] and self.mur_ver[case[0]][min(case[1], voisin[1])] == True:
-                all_voisins.pop(voisin)
-            elif case[1] == voisin[1] and self.mur_hor[min(case[0],voisin[0])][ case[1]] == True:
-                all_voisins.pop(voisin)
-        return(all_voisins)
+            if case[0] == voisin[0] and self.mur_ver[case[0]][min(case[1], voisin[1])] == False:
+                voisins.append(voisin)
+            elif case[1] == voisin[1] and self.mur_hor[min(case[0],voisin[0])][ case[1]] == False:
+                voisins.append(voisin)
+        return(voisins)
 
     def ouvrir_passages(self, k):
         """Question 4 (3 pts) : abat k murs intérieurs encore fermés, choisis au hasard. Ne renvoie rien.
