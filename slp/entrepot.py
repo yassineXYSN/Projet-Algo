@@ -72,7 +72,7 @@ class Entrepot:
 
     def ouvrir_passages(self, k):
         nb_murs = self.lignes * (self.colonnes - 1) + (self.lignes - 1) * self.colonnes - self.nb_passages() 
-        rando_values = set(self.rng.sample(range(1, self.nb_murs + 1), k))
+        rando_values = set(self.rng.sample(range(1, nb_murs + 1), k))
         trues = 0
         for matrix in (self.mur_ver, self.mur_hor):
             for r in range(len(matrix)):
