@@ -196,3 +196,15 @@ export function glowTexture() {
   ctx.fillRect(0, 0, 128, 128);
   return texture(ctx);
 }
+
+/** Dot shown above each live robot, tinted with its colour. */
+export function dotTexture() {
+  const ctx = canvas(64, 64);
+  for (const [radius, color] of [[30, "#0e1f1c"], [23, "#fff"]] as const) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(32, 32, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  return texture(ctx);
+}

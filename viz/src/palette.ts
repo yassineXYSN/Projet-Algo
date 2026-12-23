@@ -15,4 +15,6 @@ export const C = {
   lemon: 0xd9f26b, // late explored, wave front
   frontier: 0xf2ecdd,
   amber: 0xffa51f, // the route
+  wet: 0x58c4f0, // robot's status light on a slippery cell
+  alert: 0xff4a0a, // and on a crowded one
 };

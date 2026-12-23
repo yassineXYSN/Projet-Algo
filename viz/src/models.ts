@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { REST } from "./drive";
 import { C } from "./palette";
 import { glowTexture } from "./textures";
 
@@ -52,86 +53,108 @@ export const postGeometry = () =>
     [box(0.17, 0.03, 0.17, 0, 0.015, 0), C.dark],
   ]);
 
-const CARGO = 11;
-
-/** Forklift robot. Faces +z. Its origin is on the floor, between the wheels. */
-export class Robot {
-  readonly group = new THREE.Group();
-  private forks = new THREE.Group();
-  private cargo: THREE.Mesh[] = [];
-  private beacon: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
-
-  constructor(boxes: THREE.Texture) {
-    const body = new THREE.Mesh(
-      merge([
-        [round(0.32, 0.13, 0.34, 0.035, 0, 0.125, -0.05), C.robot],
-        [round(0.28, 0.1, 0.14, 0.03, 0, 0.225, -0.14), C.robot],
-        [round(0.33, 0.05, 0.36, 0.015, 0, 0.065, -0.05), C.dark],
-        [box(0.2, 0.012, 0.1, 0, 0.28, -0.14), C.dark],
-        [box(0.025, 0.46, 0.03, -0.105, 0.27, 0.135), C.dark],
-        [box(0.025, 0.46, 0.03, 0.105, 0.27, 0.135), C.dark],
-        [box(0.235, 0.025, 0.03, 0, 0.49, 0.135), C.dark],
-        [tube(0.045, 0.05, 0, 0.3, -0.14), C.dark],
-        ...[-0.16, 0.16].flatMap((x) =>
-          [-0.15, 0.07].map((z): [THREE.BufferGeometry, number] => [
-            new THREE.CylinderGeometry(0.055, 0.055, 0.045, 14).rotateZ(Math.PI / 2).translate(x, 0.055, z),
-            0x0c1211,
-          ])),
-      ]),
-      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.1 }),
-    );
-    body.castShadow = true;
-
-    const lights = new THREE.Mesh(
-      mergeGeometries([
-        box(0.045, 0.022, 0.01, -0.1, 0.14, 0.124),
-        box(0.045, 0.022, 0.01, 0.1, 0.14, 0.124),
-        box(0.006, 0.016, 0.26, -0.163, 0.13, -0.05),
-        box(0.006, 0.016, 0.26, 0.163, 0.13, -0.05),
-      ]),
-      glow(0xfff1cf, 2.4),
-    );
-    this.beacon = new THREE.Mesh(tube(0.028, 0.035, 0, 0.34, -0.14), glow(C.beam, 2));
-
-    const forks = new THREE.Mesh(
-      merge([
-        [box(0.035, 0.014, 0.26, -0.065, 0.03, 0.28), 0x6f7a75],
-        [box(0.035, 0.014, 0.26, 0.065, 0.03, 0.28), 0x6f7a75],
-        [box(0.2, 0.11, 0.014, 0, 0.08, 0.158), 0x6f7a75],
-        [box(0.24, 0.016, 0.24, 0, 0.048, 0.29), 0x9b6b3d],
-      ]),
-      painted(),
-    );
-    forks.castShadow = true;
-    this.forks.add(forks);
-    const crate = new THREE.MeshLambertMaterial({ map: boxes });
-    for (let i = 0; i < CARGO; i++) {
-      const material = crate.clone();
-      material.color.setHex(C.kraft[i % C.kraft.length]);
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 0.1), material);
-      mesh.position.set(((i % 4) % 2 ? 1 : -1) * 0.055, 0.097 + Math.floor(i / 4) * 0.082, 0.29 + ((i % 4) < 2 ? -0.055 : 0.055));
-      mesh.castShadow = true;
-      this.cargo.push(mesh);
-      this.forks.add(mesh);
-    }
-
+/**
+ * Picking robot: a low electric tug with a lifting mast in front and a scanner on a pole.
+ * Faces +z. Its origin is on the floor, at the centre it turns around. Nothing sticks out more than
+ * 0.37 from there, so it can turn on the spot in a 1 x 1 cell without touching the racks.
+ * One geometry and one material per part, so that a fleet can draw each part as a single batch.
+ */
+export function robotParts() {
+  const pale = 0xe9e4d4;
+  const metal = 0x6f7a75;
+  const sides = [-0.118, 0.118];
+  type Part = [THREE.BufferGeometry, number];
+  const gloss = { roughness: 0.38, metalness: 0.1 };
+  const lamp = (x: number) => new THREE.CylinderGeometry(0.02, 0.02, 0.01, 16).rotateX(Math.PI / 2).translate(x, 0.15, 0.107);
+  const strip = [
+    box(0.19, 0.016, 0.006, 0, 0.165, -0.226),
+    box(0.005, 0.013, 0.21, -0.151, 0.165, -0.06),
+    box(0.005, 0.013, 0.21, 0.151, 0.165, -0.06),
+  ];
+  return {
+    body: new THREE.Mesh(merge([
+      [round(0.33, 0.07, 0.38, 0.03, 0, 0.075, -0.05), C.dark], // bumper
+      [round(0.24, 0.07, 0.17, 0.028, 0, 0.225, -0.125), pale], // battery
+      [round(0.17, 0.012, 0.1, 0.005, 0, 0.262, -0.125), C.dark],
+      ...[-1, 0, 1].map((k): Part => [box(0.13, 0.006, 0.012, 0, 0.27, -0.125 + k * 0.026), metal]),
+      [tube(0.008, 0.19, 0.085, 0.33, -0.19), C.dark], // scanner pole
+      ...sides.map((x): Part => [box(0.024, 0.37, 0.034, x, 0.225, 0.125), C.dark]), // mast
+      ...sides.map((x): Part => [box(0.008, 0.34, 0.006, x, 0.225, 0.145), metal]),
+      ...sides.map((x): Part => [tube(0.009, 0.3, x * 0.8, 0.24, 0.112), metal]), // lift cylinders
+      [box(0.26, 0.022, 0.034, 0, 0.41, 0.125), C.dark],
+      ...[-0.155, 0.155].flatMap((x) =>
+        [-0.165, 0.065].flatMap((z): Part[] => [
+          [new THREE.CylinderGeometry(0.058, 0.058, 0.04, 20).rotateZ(Math.PI / 2).translate(x, 0.058, z), 0x0c1211],
+          [new THREE.CylinderGeometry(0.027, 0.027, 0.046, 12).rotateZ(Math.PI / 2).translate(x, 0.058, z), metal],
+        ])),
+    ]), new THREE.MeshStandardMaterial({ vertexColors: true, ...gloss })),
+    // The painted parts: hull and hazard stripes on the bumper.
+    hull: new THREE.Mesh(mergeGeometries([
+      round(0.3, 0.12, 0.33, 0.04, 0, 0.155, -0.06),
+      ...[-2, -1, 0, 1, 2].map((k) => new THREE.BoxGeometry(0.022, 0.05, 0.004).rotateZ(0.6).translate(k * 0.05, 0.075, -0.243)),
+    ].map((g) => (g.index ? g.toNonIndexed() : g))), new THREE.MeshStandardMaterial({ color: C.robot, ...gloss })),
+    lamps: new THREE.Mesh(mergeGeometries([lamp(-0.075), lamp(0.075)]), glow(0xfff1cf, 2.4)),
+    strip: new THREE.Mesh(mergeGeometries(strip), glow(C.mint, 2)), // status: its colour says what the floor is like
+    beacon: new THREE.Mesh(tube(0.017, 0.022, -0.085, 0.272, -0.19), glow(C.amber, 2)),
+    scanner: new THREE.Mesh(merge([
+      [tube(0.034, 0.03, 0, 0, 0, 24), C.dark],
+      [tube(0.03, 0.012, 0, 0.02, 0, 24), pale],
+      [box(0.02, 0.012, 0.004, 0, 0, 0.033), C.mint],
+    ]), painted()),
+    // A load on the forks sits on y = 0.
+    forks: new THREE.Mesh(merge([
+      ...[-0.066, 0.066].map((x): Part => [box(0.034, 0.014, 0.22, x, -0.007, 0.252), metal]),
+      ...[0.012, 0.082].map((y): Part => [box(0.21, 0.02, 0.012, 0, y, 0.152), metal]),
+      ...[-0.09, -0.03, 0.03, 0.09].map((x): Part => [box(0.012, 0.09, 0.01, x, 0.045, 0.152), metal]),
+    ]), painted()),
     // Headlight pool: an additive decal costs nothing, a real spotlight per robot would.
-    const pool = new THREE.Mesh(
+    pool: new THREE.Mesh(
       new THREE.PlaneGeometry(1.1, 1.7).rotateX(-Math.PI / 2).translate(0, 0.022, 0.95),
       new THREE.MeshBasicMaterial({
         map: glowTexture(), color: 0xffe2a8, transparent: true, opacity: 0.42,
         blending: THREE.AdditiveBlending, depthWrite: false,
-      }),
-    );
-    this.group.add(body, lights, this.beacon, this.forks, pool);
+      })),
+  };
+}
+/** Where the scanner turns. */
+export const SCANNER = new THREE.Vector3(0.085, 0.435, -0.19);
+export const blink = (t: number) => 0.4 + 1.1 * Math.max(0, Math.sin(t * 7)) ** 6;
+
+const CARGO = 11;
+
+/** The robot of a recorded run. The live ones are drawn by live.ts. */
+export class Robot {
+  readonly group = new THREE.Group();
+  private parts = robotParts();
+  private cargo: THREE.Mesh[] = [];
+
+  constructor(boxes: THREE.Texture) {
+    const { body, hull, forks, scanner } = this.parts;
+    body.castShadow = hull.castShadow = forks.castShadow = true;
+    scanner.position.copy(SCANNER);
+    const crate = new THREE.MeshLambertMaterial({ map: boxes });
+    for (let i = 0; i < CARGO; i++) {
+      const material = crate.clone();
+      material.color.setHex(C.kraft[i % C.kraft.length]);
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.094, 0.08, 0.094), material);
+      mesh.position.set(((i % 4) % 2 ? 1 : -1) * 0.05, 0.04 + Math.floor(i / 4) * 0.082, 0.26 + ((i % 4) < 2 ? -0.05 : 0.05));
+      mesh.castShadow = true;
+      this.cargo.push(mesh);
+      forks.add(mesh);
+    }
+    this.group.add(...Object.values(this.parts));
   }
 
   /** loads: crates on the forks. lift: 0 to 1, raised while loading. */
   pose(x: number, z: number, yaw: number, loads: number, lift: number, t: number) {
     this.group.position.set(x, 0, z);
     this.group.rotation.y = yaw;
-    this.forks.position.y = 0.02 + lift * 0.16;
-    this.cargo.forEach((mesh, i) => mesh.scale.setScalar(Math.max(0.0001, Math.min(1, loads - i))));
-    this.beacon.material.color.setHex(C.amber).multiplyScalar(0.5 + 1.6 * Math.max(0, Math.sin(t * 7)) ** 6);
+    this.parts.forks.position.y = REST + lift * 0.16;
+    this.cargo.forEach((mesh, i) => {
+      mesh.visible = loads > i;
+      mesh.scale.setScalar(Math.min(1, Math.max(0.001, loads - i)));
+    });
+    this.parts.scanner.rotation.y = t * 6;
+    this.parts.beacon.material.color.setHex(C.amber).multiplyScalar(blink(t));
   }
 }

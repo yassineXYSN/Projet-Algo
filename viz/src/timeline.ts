@@ -30,8 +30,11 @@ export interface Stat {
   final?: number; // compared between the two sides, lower is better
 }
 
+/** Nothing playing: the warehouse of scene.json, ready for the live robots. */
+interface Still { id: "still"; label: string; part: number; family: "still" }
+
 export interface Timeline {
-  run: Run;
+  run: Run | Still;
   trip?: Trip;
   duration: number;
   marks: number[]; // one time per algorithm step, for the step buttons
@@ -71,7 +74,7 @@ const ms = (v: number): Stat => ({
   final: v,
 });
 
-function blank(scene: SceneData, run: Run): Timeline {
+function blank(scene: SceneData, run: Timeline["run"]): Timeline {
   const cells = scene.rows * scene.cols;
   return {
     run,
@@ -324,3 +327,5 @@ export function compile(scene: SceneData, run: Run, trip = "T1"): Timeline {
   tl.marks.push(tl.duration);
   return tl;
 }
+
+export const still = (scene: SceneData) => blank(scene, { id: "still", label: "", part: 0, family: "still" });

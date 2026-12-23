@@ -5,6 +5,7 @@ import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import type { Cell, SceneData } from "./data";
+import type { Drive } from "./drive";
 import { painted, postGeometry, RACK_H, rackGeometry, Robot } from "./models";
 import { C } from "./palette";
 import { Shelf } from "./shelf";
@@ -102,8 +103,8 @@ const beamShader = {
     varying float vY;
     void main() { vY = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */ `
-    uniform vec3 uColor; uniform float uPower; varying float vY;
-    void main() { gl_FragColor = vec4(uColor * uPower, pow(1.0 - vY, 2.0) * 0.55 * uPower); }`,
+    uniform vec3 uColor; uniform float uPower, uShow; varying float vY;
+    void main() { gl_FragColor = vec4(uColor * uPower, pow(1.0 - vY, 2.0) * 0.55 * uPower * uShow); }`,
 };
 
 /** Kept between runs and shared by both sides. */
@@ -130,6 +131,7 @@ export class View {
   readonly group = new THREE.Group();
   readonly robot: Robot;
   timeline!: Timeline;
+  live: Drive | null = null; // the live robot to look at, on the live screen
   private warehouse = new THREE.Group();
   private shelf?: Shelf;
   private walls: Wall[] = [];
@@ -255,7 +257,7 @@ export class View {
         ring: new THREE.Mesh(ring, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })),
         beam: new THREE.Mesh(beam, new THREE.ShaderMaterial({
           ...beamShader, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-          uniforms: { uColor: { value: new THREE.Color() }, uPower: { value: 1 } },
+          uniforms: { uColor: { value: new THREE.Color() }, uPower: { value: 1 }, uShow: { value: 1 } },
         })),
         sign: new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false })),
         aspect: 1,
@@ -447,15 +449,24 @@ export class View {
     });
   }
 
-  /** Keeps the signs about the same size on screen, whatever the camera distance. */
-  face(camera: THREE.Camera) {
-    for (const { sign, aspect } of this.markers) {
-      const size = THREE.MathUtils.clamp(sign.position.distanceTo(camera.position) * (aspect === 1 ? 0.013 : 0.0175), 0.12, 0.95);
+  /**
+   * Keeps the signs about the same size on screen, whatever the camera distance.
+   * reach is for a camera riding with a robot: signs further than that fade out, and so do the columns of light it drives through.
+   */
+  face(camera: THREE.Camera, reach = Infinity) {
+    for (const { sign, beam, aspect } of this.markers) {
+      const distance = sign.position.distanceTo(camera.position);
+      const size = THREE.MathUtils.clamp(distance * (aspect === 1 ? 0.013 : 0.0175), 0.12, 0.95);
       sign.scale.set(size * aspect, size, 1);
+      sign.material.opacity = THREE.MathUtils.clamp(Math.min((reach - distance) / 2, distance - 2.3), 0, 1); // and nothing right in front of the lens
+      sign.visible = distance < reach;
+      const across = Math.hypot(beam.position.x - camera.position.x, beam.position.z - camera.position.z);
+      beam.material.uniforms.uShow.value = reach === Infinity ? 1 : THREE.MathUtils.smoothstep(across, 2, 3.2);
     }
   }
 
-  robotAt(t: number) {
+  robotAt(t: number): { x: number; z: number; yaw: number } {
+    if (this.live) return this.live;
     const track = this.timeline.track;
     if (!track) {
       const [r, c] = this.data.points[0].cell; // parked at the dock, facing the aisles
@@ -472,7 +483,7 @@ export class View {
   focus(t: number, out: THREE.Vector3) {
     const { track, focusCells, run } = this.timeline;
     if (run.family === "csp") return out.set(this.data.cols / 2, 1.2, this.data.rows / 2);
-    if (track && t >= track.t[0]) {
+    if (this.live || (track && t >= track.t[0])) {
       const { x, z } = this.robotAt(t);
       return out.set(x, 0.25, z);
     }
@@ -486,9 +497,5 @@ export class View {
       out.z += r + 0.5;
     }
     return out.divideScalar(last - from + 1);
-  }
-
-  get driving() {
-    return !!this.timeline.track;
   }
 }

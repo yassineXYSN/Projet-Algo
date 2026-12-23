@@ -20,6 +20,7 @@ const SWATCHES = {
 } as Record<string, string[][]>;
 
 export class Ui {
+  active = true; // the arrows belong to this screen
   private panels: HTMLElement[] = [];
 
   constructor(
@@ -49,8 +50,8 @@ export class Ui {
       const tag = (e.target as HTMLElement).tagName;
       if (e.ctrlKey || e.metaKey || e.altKey || tag === "SELECT") return;
       if (e.key === " " && tag !== "BUTTON") on.toggle();
-      else if (e.key === "ArrowLeft" && tag !== "INPUT") on.step(-1);
-      else if (e.key === "ArrowRight" && tag !== "INPUT") on.step(1);
+      else if (this.active && e.key === "ArrowLeft" && tag !== "INPUT") on.step(-1);
+      else if (this.active && e.key === "ArrowRight" && tag !== "INPUT") on.step(1);
       else if (e.key >= "1" && e.key <= "3") on.camera((["orbit", "top", "cinematic"] as const)[Number(e.key) - 1]);
       else if (e.key.toLowerCase() === "c") on.compare();
       else return;
@@ -102,16 +103,7 @@ export class Ui {
     if (focused) document.getElementById(focused)?.focus();
 
     const families = new Set(timelines.map((tl) => tl.run.family));
-    $("legend").replaceChildren(
-      ...[...(families.has("csp") && families.size === 1 ? [] : ["cost"]), ...families].flatMap((name) => SWATCHES[name]).map(([label, color, kind]) => {
-        const item = document.createElement("span");
-        const swatch = document.createElement("i");
-        swatch.style.setProperty("--c", color);
-        if (kind) swatch.className = kind;
-        item.append(swatch, label);
-        return item;
-      }),
-    );
+    this.legend([...(families.has("csp") && families.size === 1 ? [] : ["cost"]), ...families]);
     $("ticks").replaceChildren(
       ...timelines.flatMap((tl) => tl.phases.slice(1)).map((phase) => {
         const tick = document.createElement("i");
@@ -121,6 +113,24 @@ export class Ui {
     );
     $<HTMLInputElement>("time").max = String(duration);
     $("compare").setAttribute("aria-pressed", String(choices.length > 1));
+  }
+
+  legend(names: string[]) {
+    $("legend").replaceChildren(
+      ...names.flatMap((name) => SWATCHES[name] ?? []).map(([label, color, kind]) => {
+        const item = document.createElement("span");
+        const swatch = document.createElement("i");
+        swatch.style.setProperty("--c", color);
+        if (kind) swatch.className = kind;
+        item.append(swatch, label);
+        return item;
+      }),
+    );
+  }
+
+  playing(on: boolean) {
+    $("play").classList.toggle("on", on);
+    $("play").setAttribute("aria-label", on ? "Pause" : "Play");
   }
 
   private options(selected: string) {
@@ -152,9 +162,7 @@ export class Ui {
     time.value = String(t);
     time.style.setProperty("--done", `${(t / duration) * 100}%`);
     $("clock").textContent = `${t.toFixed(1)} / ${duration.toFixed(1)} s`;
-    const play = $("play");
-    play.classList.toggle("on", playing);
-    play.setAttribute("aria-label", playing ? "Pause" : "Play");
+    this.playing(playing);
 
     const stats = timelines.map((tl) => tl.stats(t));
     const comparable = timelines.length === 2 && timelines[0].run.family === timelines[1].run.family;
@@ -187,7 +195,7 @@ export class Ui {
   }
 }
 
-function write(element: Element, text: string) {
+export function write(element: Element, text: string) {
   if (element.textContent !== text) element.textContent = text;
 }
 
