@@ -71,18 +71,17 @@ class Entrepot:
         return(voisins)
 
     def ouvrir_passages(self, k):
-        """Question 4 (3 pts) : abat k murs intérieurs encore fermés, choisis au hasard. Ne renvoie rien.
+        rando_values = set(self.rng.sample(range(1, self.nb_passages() + 1), k))
+        trues = 0
+        for matrix in (self.mur_ver, self.mur_hor):
+            for r in range(len(matrix)):
+                for c in range(len(matrix[r])):
+                    if matrix[r][c] is True:
+                        trues += 1
+                        if trues in rando_values:
+                            matrix[r][c] = False  # 2. Actually updates the matrix
 
-        Entrée : k = 40 + (G mod 31) = config.nb_passages_a_ouvrir(G), donc entre 40 et 70.
-        Utilise le même générateur que generer_dfs(), après lui. Le bord n'est jamais ouvert.
 
-        Exemples :
-            2 x 2 après generer_dfs() (3 passages), ouvrir_passages(1) -> nb_passages() == 4
-            16 x 24 après generer_dfs(), ouvrir_passages(k)            -> nb_passages() == 383 + k
-            avec G = 2026 : k = 40 + 2026 mod 31 = 40 + 11 = 51       -> nb_passages() == 434
-            (après le labyrinthe il reste 728 - 383 = 345 murs intérieurs fermés, donc k tient toujours)
-        """
-        raise NotImplementedError
 
     def nb_passages(self):
         return sum(row.count(False) for row in self.mur_hor) + sum(row.count(False) for row in self.mur_ver)
