@@ -68,24 +68,14 @@ class Entrepot:
                 break
 
     
-    def voisins(self, case):
-        """Renvoie la liste des cases accessibles depuis case (voisines sans mur entre elles).
-
-        Entrée : case = (ligne, colonne). Sortie : liste de cases, dans l'ordre imposé
-        NORD, SUD, EST, OUEST (on saute celles qui sont derrière un mur ou hors de la grille).
-        Seul endroit à modifier pour la question « diagonales » de la soutenance.
-
-        Exemples sur une grille 2 x 2 dont les 4 passages sont ouverts
-        (Entrepot(2, 2, g), generer_dfs(), puis ouvrir_passages(1)) :
-            voisins((0, 0)) -> [(1, 0), (0, 1)]      sud, puis est
-            voisins((0, 1)) -> [(1, 1), (0, 0)]      sud, puis ouest
-            voisins((1, 0)) -> [(0, 0), (1, 1)]      nord, puis est
-            voisins((1, 1)) -> [(0, 1), (1, 0)]      nord, puis ouest
-        Sur une grille 3 x 3 toute ouverte : voisins((1, 1)) -> [(0, 1), (2, 1), (1, 2), (1, 0)]
-        Avant toute génération : voisins(n'importe quelle case) -> []
-        Symétrie : si b est dans voisins(a), alors a est dans voisins(b).
-        """
-        raise NotImplementedError
+    def voisins(self, case: tuple[int,int]):
+        all_voisins = self._cases_adjacentes(case)
+        for voisin in all_voisins:
+            if case[0] == voisin[0] and self.mur_ver[case[0]][min(case[1], voisin[1])] == True:
+                all_voisins.pop(voisin)
+            elif case[1] == voisin[1] and self.mur_hor[min(case[0],voisin[0])][ case[1]] == True:
+                all_voisins.pop(voisin)
+        return(all_voisins)
 
     def ouvrir_passages(self, k):
         """Question 4 (3 pts) : abat k murs intérieurs encore fermés, choisis au hasard. Ne renvoie rien.
@@ -102,17 +92,7 @@ class Entrepot:
         raise NotImplementedError
 
     def nb_passages(self):
-        """Renvoie le nombre de passages ouverts (paires de cases voisines sans mur). Aide aux tests.
-
-        Chaque passage compte une seule fois (le passage a-b et le passage b-a sont le même).
-
-        Exemples :
-            Entrepot(2, 2, g)                        -> 0
-            après generer_dfs()                      -> 3
-            après ouvrir_passages(1)                 -> 4
-            Entrepot(16, 24, G) après generer_dfs()  -> 383
-        """
-        raise NotImplementedError
+        return sum(row.count(False) for row in self.mur_hor) + sum(row.count(False) for row in self.mur_ver)
 
     # ----- Coûts et affichage (Question 5) -------------------------------------
 
