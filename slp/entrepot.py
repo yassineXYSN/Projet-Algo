@@ -71,7 +71,8 @@ class Entrepot:
         return(voisins)
 
     def ouvrir_passages(self, k):
-        rando_values = set(self.rng.sample(range(1, self.nb_passages() + 1), k))
+        nb_murs = self.lignes * (self.colonnes - 1) + (self.lignes - 1) * self.colonnes - self.nb_passages() 
+        rando_values = set(self.rng.sample(range(1, self.nb_murs + 1), k))
         trues = 0
         for matrix in (self.mur_ver, self.mur_hor):
             for r in range(len(matrix)):
@@ -79,7 +80,7 @@ class Entrepot:
                     if matrix[r][c] is True:
                         trues += 1
                         if trues in rando_values:
-                            matrix[r][c] = False  # 2. Actually updates the matrix
+                            matrix[r][c] = False
 
 
 
