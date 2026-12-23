@@ -1,10 +1,16 @@
 # 3D visualizer
 
-A 3D warehouse that replays what the team's algorithms really did: the maze being carved, the cells a
-search explores, the robot driving a path, a tour being improved. It isn't graded and contains no
-graded algorithm. It only plays back what `tools/export_runs.py` recorded.
+A 3D warehouse with two screens:
 
-![The robot driving the Held-Karp tour](images/tour.jpg)
+- **Live robots:** robots drive around, pick up boxes and deliver them. You watch from a free camera and
+  from the robot at the same time, and you can put as many robots as you like on the board.
+- **Algorithms:** replays what the team's algorithms really did: the maze being carved, the cells a search
+  explores, a tour being improved.
+
+It isn't graded and contains no graded algorithm. Paths and tours come from what `tools/export_runs.py`
+recorded. The Random mode is only a display behaviour, written in the app.
+
+![Free camera and robot camera side by side](images/live.jpg)
 
 ## Run it
 
@@ -31,8 +37,61 @@ reload the page: new runs appear in the list by themselves.
 | `python tools/export_scene.py` | only the warehouse: walls, costs, points, G, seed, k |
 | `python tools/export_runs.py` | the warehouse and every run (this is the one to use) |
 | `python tools/check_exports.py` | checks the exports: no path crosses a wall, costs add up, tours visit all 12 points |
+| `npm run check` (in `viz/`, Node 22.18 or later) | drives the live robots for hours without graphics: never through a wall, never off the grid, ghosts before they touch |
 
-## Controls
+## Live robots
+
+When the app opens, the recorded maze generation plays in about 5 seconds, then a robot is set down at
+the dock, point 0. "Skip to the robot" jumps ahead.
+
+| Control | Key | |
+| --- | --- | --- |
+| Play, pause | Space | |
+| Restart | R | every robot back to the dock, with fresh stacks of boxes |
+| Random, BFS, A*, TSP tour | | how the robot chooses its way; greyed out until the export finds a run |
+| Compare robots | C | opens the list of robots |
+| Chase, Driver | V | robot camera: behind and above it, or from its mast |
+| Swap | X | exchanges the two views |
+| Full screen | F | robot camera alone, then free camera alone, then both; each view also has its button |
+| Orbit, Top, Cinematic | 1, 2, 3 | free camera |
+| Speed | | 0.25× to 8× |
+
+Under 900 pixels wide, the second view becomes a small picture in the corner.
+
+**How it drives.** The robot goes from cell to cell through open passages only, with the walls of
+`scene.json` and the rule of `Entrepot.voisins`. It turns to face the next cell, then drives. Its speed is
+divided by the cost of the cell: half on slippery floor, with ripples in the puddle, and a third in crowded
+zones, where the cell flashes orange. The strip on its hull changes colour too.
+
+**Boxes.** Each point starts with a small stack. The robot takes one box when it reaches a pickup point and
+carries up to 6. At the dock and the sorting zone it puts them all down. A missing box is replaced after
+20 seconds, and a pile of 16 leaves as a shipment, so this never runs out.
+
+**Modes.** *Random* picks any open neighbour at each cell and only turns back at a dead end. *BFS* and *A\**
+follow the recorded path from the dock to point 1 (trip T1) and back. *TSP tour* follows the cheapest
+recorded tour, over and over. The route is drawn on the floor in the robot's colour.
+
+**Robot view.** It shows the current cell, boxes carried and delivered, distance in cells, and total cost,
+which adds the cost of each cell entered.
+
+![The driver's view, with a box on the forks](images/driver.jpg)
+
+### Comparing robots
+
+"Compare robots" opens a list with one row per robot. Pick its colour, its algorithm (Random or any
+recorded path or tour), follow it with the eye button, or remove it. "Add a robot" puts one more at the
+dock, up to 200. Closing the list keeps only the robot you're following.
+
+Robots don't block each other. When two are about to collide, both turn into ghosts, pass through each
+other and become solid again.
+
+"Cost / box" is the total cost divided by the boxes delivered, and the lowest is shown in green. The robots
+share the same boxes, so one that arrives second at a point may find it empty. Use this number for the
+show, not for the journal.
+
+![Several robots on the board, with a ghost in the robot view](images/robots.jpg)
+
+## Algorithms
 
 | Control | Key | |
 | --- | --- | --- |
@@ -41,12 +100,12 @@ reload the page: new runs appear in the list by themselves.
 | Timeline | | drag to any moment; the small ticks mark a change of phase |
 | Speed | | 0.25× to 8× |
 | Orbit, Top, Cinematic | 1, 2, 3 | drag to turn, scroll to zoom, right-drag to pan; Cinematic films by itself |
-| Compare | C | two algorithms side by side, on the same clock |
+| Side by side | C | two algorithms side by side, on the same clock |
 
-In a comparison both searches explore 30 cells per second, so the one that explores fewer cells
+Side by side, both searches explore 30 cells per second, so the one that explores fewer cells
 visibly finishes first. At the end, the lower value of each pair is shown in green.
 
-## What each view shows
+### What each view shows
 
 **The warehouse.** Shelving racks are the closed walls. Plain floor costs 1, blue puddles are slippery
 (2), hatched orange is crowded (3). The robot drives slower on expensive cells. Glowing signs mark the
@@ -65,6 +124,7 @@ T1 and T2 are the two trips of Question 11.
 with its cost curve in the panel. The final tour is then drawn in orange, point after point, and the
 robot drives it, picking up one crate per point.
 
+![The robot driving the Held-Karp tour](images/tour.jpg)
 ![Top view of a finished tour](images/top.jpg)
 ![Comparing simulated annealing with Held-Karp](images/compare.jpg)
 ![Cinematic camera](images/cinematic.jpg)
@@ -113,9 +173,17 @@ error is written there too, and the export carries on.
 
 ## Performance
 
-Measured on a laptop with integrated Intel UHD Graphics, in a 1440 × 810 window: about 60 fps at full
-quality in the maze and tour views. When a view is too heavy, the app lowers the picture quality one
-step at a time, about every two seconds. After that the cinematic and side-by-side views ran at 70 fps.
+Measured on a laptop with integrated Intel UHD Graphics, in a 1440 × 810 window. When a view is too heavy,
+the app lowers the picture quality one step at a time, about every two seconds.
+
+| View | Frames per second |
+| --- | --- |
+| Maze and tour replays, full quality | about 60 |
+| Cinematic and side-by-side replays, after the quality settled | 70 |
+| Live robots, both views, 1 to 50 robots, after the quality settled | 60 to 70 |
+| Live robots, both views, 100 robots, lowest quality | 43 to 51 |
+
+Keep one copy of the app open: a second one on the same graphics chip brought the live views down to 31 to 40.
 
 The models are built in Three.js code (`viz/src/models.ts`) because Blender wasn't available, so there
 is no `viz/public/models/` folder.
