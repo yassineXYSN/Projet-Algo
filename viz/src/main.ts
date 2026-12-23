@@ -132,6 +132,7 @@ async function start() {
       follow(followed); // back from the other screen, the robots carry on where they were
     } else {
       intro = null;
+      update(); // left during the intro: its restrictions on the controls end here
       const free = document.getElementById("free")!;
       free.hidden = false;
       free.classList.remove("inset");
