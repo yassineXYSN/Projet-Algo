@@ -1,6 +1,6 @@
 """Partie 1.2 : l'entrepôt (Questions 3, 4 et 5)"""
 import random
-from structures import Pile, File
+from slp.structures import Pile, File
 class Entrepot:
     """Grille P x Q de cases séparées par des murs.
 
@@ -41,9 +41,14 @@ class Entrepot:
 
                 
     def generer_dfs(self):
+        """Question 3 (4 pts) : génère un labyrinthe parfait avec votre Pile. Ne renvoie rien.
+
+        Démarre d'une case tirée au hasard avec le générateur de l'entrepôt ; abat des murs ;
+        à la fin, toutes les cases sont reliées et il n'y a aucune boucle.
+        """
         visited = set()
         pile = Pile()
-        case = (self.rng.randint(0, self.P),self.rng.randint(0, self.Q))
+        case = (self.rng.randint(0, self.lignes - 1),self.rng.randint(0, self.colonnes - 1))
         pile.empiler(case)
         visited.add(case)
         while True:
@@ -52,16 +57,15 @@ class Entrepot:
             for i in voisins:
                 if i not in visited:
                     l.append(i)
-            if len(l>0):
+            if len(l) > 0:
                 choosed = self.rng.choice(l)
-                self._abattre_mur(pile.sommet, choosed)
-                visited.append(choosed)
+                self._abattre_mur(pile.sommet(), choosed)
+                visited.add(choosed)
                 pile.empiler(choosed)
             else:
                 pile.depiler()
             if pile.est_vide():
                 break
-        return(True)
 
     
     def voisins(self, case):
