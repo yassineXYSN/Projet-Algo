@@ -23,7 +23,7 @@ export class Cameras {
     this.controls = new OrbitControls(this.main, dom);
     this.controls.enableDamping = true;
     this.controls.minDistance = 4;
-    this.controls.maxDistance = 75;
+    this.controls.maxDistance = 130;
     this.film = [0, 1].map(() => ({ camera: this.main.clone(), look: this.center.clone(), shot: -1 }));
   }
 
@@ -40,7 +40,7 @@ export class Cameras {
     const corners = xs.flatMap((x) => zs.flatMap((z) => ys.map((y) => new THREE.Vector3(x, y, z))));
     const camera = this.main.clone();
     const at = new THREE.Vector3();
-    for (let distance = 12; distance < 75; distance += 0.5) {
+    for (let distance = 12; distance < 130; distance += 0.5) {
       at.copy(look).addScaledVector(direction, distance);
       camera.position.copy(at);
       camera.lookAt(look);

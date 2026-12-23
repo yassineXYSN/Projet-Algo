@@ -23,12 +23,15 @@ TRAJETS = {"T1": config.T1, "T2": config.T2}  # Question 11
 
 
 def chronometrer(f, essais=5):
-    """(résultat, meilleur temps en ms), mesuré sans espion."""
-    meilleur = float("inf")
+    """(résultat, meilleur temps en ms), mesuré sans espion. Pas de nouvel essai au-delà d'une seconde."""
+    meilleur, total = float("inf"), 0
     for _ in range(essais):
         debut = time.perf_counter()
         resultat = f()
-        meilleur = min(meilleur, time.perf_counter() - debut)
+        duree = time.perf_counter() - debut
+        meilleur, total = min(meilleur, duree), total + duree
+        if total > 1:
+            break
     return resultat, round(meilleur * 1000, 3)
 
 

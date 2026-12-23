@@ -14,7 +14,7 @@ const message = document.getElementById("message")!;
 
 async function start() {
   const [data, runs] = await load();
-  if (!runs.runs.length) throw new Error("runs.json");
+  if (!runs.runs.length || runs.G !== data.G) throw new Error("runs.json"); // missing, or from another warehouse
   await Promise.all([document.fonts.load(`800 36px ${FONT}`), document.fonts.load(`650 34px ${FONT}`)]);
 
   const canvas = document.getElementById("stage") as HTMLCanvasElement;
@@ -120,14 +120,17 @@ async function start() {
   });
 
   // Lower the quality if the machine can't hold 60 fps. It never goes back up, to avoid flicker.
-  let slow = 0;
+  let frames = 0;
+  let spent = 0;
   const adapt = (dt: number) => {
-    slow = dt > 0.0185 && dt < 0.2 ? slow + 1 : Math.max(0, slow - 1);
-    if (slow > 40 && level < quality.length - 1) {
+    if (dt > 0.2) return; // the tab was hidden
+    spent += dt;
+    if (++frames < 90) return;
+    if (spent / frames > 0.0175 && level < quality.length - 1) {
       level++;
-      slow = 0;
       resize();
     }
+    frames = spent = 0;
   };
 
   refresh();
@@ -172,6 +175,8 @@ async function start() {
 start().catch((error: Error) => {
   console.error(error);
   message.innerHTML = /\.json$/.test(error.message)
-    ? `No warehouse data yet. Run <code>python tools/export_runs.py</code> from the project folder, then reload this page.`
-    : `The 3D view couldn't start: this browser needs WebGL 2. Try a recent Chrome, Edge or Firefox with hardware acceleration turned on.`;
+    ? `The warehouse data is missing or out of date. Run <code>python tools/export_runs.py</code> from the project folder, then reload this page.`
+    : /webgl/i.test(error.message)
+      ? `The 3D view needs WebGL 2. Try a recent Chrome, Edge or Firefox with hardware acceleration turned on.`
+      : `The visualizer couldn't start. The browser console (F12) has the details.`;
 });

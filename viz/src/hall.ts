@@ -13,7 +13,7 @@ const WALL_H = 0.4;
 export function buildHall(scene: THREE.Scene, data: SceneData, renderer: THREE.WebGLRenderer) {
   const { cols, rows } = data;
   scene.background = new THREE.Color(C.night);
-  scene.fog = new THREE.Fog(C.night, 55, 130);
+  scene.fog = new THREE.Fog(C.night, 60, 220);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
