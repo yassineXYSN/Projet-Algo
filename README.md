@@ -1,91 +1,145 @@
-G = XXXX  (graine du groupe, à calculer : somme des numéros d'inscription Esprit sans les lettres, mod 10 000)
+G = 5332  (**provisoire** : il manque un numéro d'inscription dans `slp/config.py`)
 
 # Smart Logistics Planner
 
+**Un entrepôt, un robot, une journée de travail.** Ce projet génère le plan d'un entrepôt, y guide un robot par le meilleur chemin, organise sa tournée de ramassage, puis range des palettes en respectant des règles de sécurité.
+
 Projet final « Problem Solving & Algorithm Engineering », classe 1C IA, Dr. Hichem Loussifi.
-Un entrepôt, un robot, une journée de travail : plan de l'entrepôt (Partie 1), chemins (Partie 2),
-tournée (Partie 3), rayonnage (Partie 4), bonus Branch and Bound.
+Équipe : Yassine, Ghaith, Akrem, Ikram, Asma, Rayen et Saif.
 
-**Répartition :** l'équipe suit les 4 parties du sujet.
+![Notre entrepôt](journal/figures/q5_entrepot.png)
 
-| Partie | Questions | Qui |
-| --- | --- | --- |
-| Partie 1 — Le plan de l'entrepôt (14 pts) | Q1 à Q5 | Yassine, avec la visualisation 3D |
-| Partie 2 — Le robot en route (24 pts) | Q6 à Q11 | reste de l'équipe |
-| Partie 3 — La grande tournée (30 pts) | Q12 à Q18 | reste de l'équipe |
-| Partie 4 — Le rayonnage (22 pts) | Q19 à Q23 | reste de l'équipe |
-| Bonus — Branch and Bound (+5) | Q24 | à décider |
+*Notre entrepôt : 16 × 24 cases, les murs en noir, les 12 points d'intérêt en rouge. Entrer dans une case blanche coûte 1, bleue 2, orange 3.*
 
-Les tâches de la Partie 1 et de la visualisation, dans l'ordre : [`docs/part1-tasks.md`](docs/part1-tasks.md).
-La Partie 1 passe en premier : les Parties 2 et 3 utilisent `Pile`, `File`, `voisins` et `cout`.
+## Par où commencer
+
+| Pour... | Ouvrir |
+| --- | --- |
+| voir tout le projet, code et résultats, dans un seul fichier | [`notebook/smart_logistics_planner.ipynb`](notebook/smart_logistics_planner.ipynb) |
+| lire les réponses aux questions du sujet, avec les tableaux et les courbes | [`journal/journal.md`](journal/journal.md) |
+| lire le code | [`slp/`](slp) |
+| voir l'entrepôt en 3D (hors barème) | [`docs/visualizer.md`](docs/visualizer.md) |
 
 ## Installation
 
+Il faut Python 3.11 ou plus récent. Depuis la racine du dépôt :
+
 ```
 python -m venv .venv
-.venv\Scripts\activate          # Windows  (source .venv/bin/activate sous Linux/macOS)
-pip install -r requirements.txt
-pip install -r requirements-dev.txt   # Jupyter, pour le notebook uniquement
+.venv\Scripts\activate                 # Windows
+source .venv/bin/activate              # Linux ou macOS
+pip install -r requirements.txt        # matplotlib et numpy
+pip install -r requirements-dev.txt    # seulement pour ouvrir le notebook
 ```
 
 ## Lancement
 
+Toutes les commandes se lancent depuis la racine du dépôt.
+
+**Vérifier que tout marche**
+
 ```
-python -m unittest discover tests            # tous les tests
-python -m unittest tests.test_structures     # les tests d'un seul module
+python -m unittest discover tests
+```
+
+Un seul test échoue aujourd'hui : `test_branch_and_bound`, car le bonus (Question 24) n'est pas encore écrit.
+
+**Refaire les résultats**
+
+```
+python -m experiences.partie1     # labyrinthe, contrôles, dessins de l'entrepôt
+python -m experiences.partie2     # recherches de chemin
+python -m experiences.partie3     # tournées (environ 40 secondes)
+python -m experiences.partie4     # rayonnage
+python -m experiences.journal     # recopie ces résultats dans le journal
+```
+
+**Ouvrir ou refaire le notebook**
+
+```
 jupyter notebook notebook/smart_logistics_planner.ipynb
-python -m experiences.partie1                # tableaux et courbes d'une partie (partie1 à partie4)
-python -m experiences.journal                # recopie ces résultats dans journal/journal.md
+python notebook/construire.py                 # le régénère à partir du code, sans ses sorties
+python -m jupyter nbconvert --to notebook --execute --inplace notebook/smart_logistics_planner.ipynb
+python notebook/construire.py --verifier      # vérifie que les copies sont identiques au code
 ```
 
-Visualisation 3D (hors barème, voir `viz/README.md`) :
+**Voir l'entrepôt en 3D** (il faut aussi Node.js)
 
 ```
-python -m tools.export_world                 # écrit traces/world.json
-python -m tools.record a_star 0 5            # enregistre une exécution dans traces/
-cd viz && npm install && npm run dev
+python tools/export_runs.py
+cd viz
+npm install
+npm run dev
 ```
 
-Tant qu'une fonction n'est pas écrite, elle lève `NotImplementedError` et ses tests échouent :
-c'est normal. Chaque partie rend ses tests verts dans ses propres modules.
+## Les quatre parties
+
+| Partie | Question | Fichier | Fonctions |
+| --- | --- | --- | --- |
+| **1. Le plan** (14 pts) | Q1, Q2 | `slp/structures.py` | `Pile`, `File` |
+| | Q3, Q4, Q5 | `slp/entrepot.py` | `Entrepot` : `generer_dfs`, `voisins`, `ouvrir_passages`, `cout`, `afficher` |
+| **2. Le chemin** (24 pts) | Q6, Q7 | `slp/recherche_aveugle.py` | `bfs`, `dfs` |
+| | Q8, Q9, Q10 | `slp/recherche_informee.py` | `cout_uniforme`, `a_star`, 4 heuristiques, `glouton` |
+| | Q11 | `experiences/partie2.py` | comparaison des 9 méthodes |
+| **3. La tournée** (30 pts) | Q12, Q13 | `slp/tsp_base.py` | `matrice_couts`, `cout_tournee`, `plus_proche_voisin` |
+| | Q14 | `slp/tsp_exact.py` | `held_karp` |
+| | Q15, Q16 | `slp/tsp_local.py` | `descente_2opt`, `recuit_simule`, 2 voisinages |
+| | Q17 | `slp/tsp_genetique.py` | `algo_genetique`, `croisement_ox` |
+| | Q18 | `slp/tsp_base.py`, `experiences/partie3.py` | `instance_30`, comparaison finale |
+| **4. Le rayonnage** (22 pts) | Q19 à Q23 | `slp/csp.py` | `CSP`, `backtracking`, `ac3`, `rayonnage`, `rayonnage_camera` |
+| **Bonus** (+5) | Q24 | `slp/tsp_exact.py` | `branch_and_bound` : pas encore écrit |
+
+## Comment les parties s'utilisent
+
+Chaque partie réutilise les précédentes. Une flèche veut dire « est utilisé par ».
+
+```mermaid
+flowchart LR
+    Pile --> File
+    Pile --> gen["generer_dfs"]
+    Pile --> DFS
+    File --> BFS
+    File --> AC3["AC-3 (Partie 4)"]
+    gen --> E["Entrepot : voisins, cout"]
+    E --> BFS
+    E --> DFS
+    E --> UCS["Coût uniforme"]
+    E --> GL["Glouton"]
+    E --> A["A*"]
+    A --> M["Matrice des coûts"]
+    M --> T["Tournées : plus proche voisin, Held-Karp, 2-opt, recuit, génétique"]
+```
+
+## Résultats principaux
+
+Avec G = 5332, donc **provisoires** pour les Parties 1 à 3. Le détail et les analyses sont dans le [journal](journal/journal.md).
+
+- **Le plan :** 383 passages dans le labyrinthe parfait, 423 après l'ouverture de k = 40 passages.
+- **Du quai à la zone A :** le meilleur chemin coûte 44. A\* avec Manhattan le trouve en explorant 74 cases, contre 228 pour le coût uniforme. BFS fait autant de pas, mais son chemin coûte 47.
+- **La tournée des 12 points :** l'optimum est 214 (Held-Karp). Le recuit simulé l'atteint avec les 10 graines ; le plus proche voisin s'arrête à 238.
+- **Le rayonnage :** 239 rangements possibles. MRV, degré et forward checking réduisent la recherche de 573 à 422 nœuds. Ce résultat ne dépend pas de G.
 
 ## Organisation du dépôt
 
-| Dossier / fichier | Contenu | Partie |
-| --- | --- | --- |
-| `slp/config.py` | G, P, Q, les 12 points d'intérêt, k, valeurs de contrôle | commun |
-| `slp/structures.py` | `Pile`, `File` | Partie 1 |
-| `slp/entrepot.py` | `Entrepot` : génération, `voisins`, passages, `cout`, `afficher` | Partie 1 |
-| `slp/recherche_aveugle.py` | `bfs`, `dfs` | Partie 2 |
-| `slp/recherche_informee.py` | `cout_uniforme`, `a_star`, heuristiques, `glouton` | Partie 2 |
-| `slp/tsp_base.py` | `matrice_couts`, `cout_tournee`, `plus_proche_voisin`, `instance_30` | Partie 3 |
-| `slp/tsp_exact.py` | `held_karp`, `branch_and_bound` (bonus) | Partie 3 et bonus |
-| `slp/tsp_local.py` | `descente_2opt`, voisinages, `recuit_simule` | Partie 3 |
-| `slp/tsp_genetique.py` | `croisement_ox`, tournoi, mutation, `algo_genetique` | Partie 3 |
-| `slp/csp.py` | `CSP`, `rayonnage`, `backtracking`, `ac3` | Partie 4 |
-| `slp/trace.py` | Enregistreur d'événements pour la visualisation (inactif par défaut) | visualisation |
-| `experiences/` | Un script par partie : tableaux et courbes du journal | chaque partie |
-| `tests/` | Tests `unittest`, dont les jeux d'essai de l'Annexe B | chaque partie |
-| `notebook/` | Le notebook exécuté (livrable officiel) | toute l'équipe |
-| `journal/` | Journal d'expériences : tableaux, courbes, interprétations | toute l'équipe |
-| `tools/` | Export de l'entrepôt et des traces JSON pour la visualisation | visualisation |
-| `viz/` | Visualisation 3D (Three.js), ne fait pas partie du code noté | visualisation |
-| `traces/` | Traces JSON générées (non versionnées) | |
+```
+slp/            le code du projet : une seule version de chaque algorithme
+experiences/    un script par partie : tableaux et courbes
+journal/        journal.md (réponses et analyses), figures/, resultats/
+notebook/       le projet dans un seul fichier, et le script qui le construit
+tests/          tests automatiques, dont les jeux d'essai de l'Annexe B
+tools/, viz/    visualisation 3D, hors barème
+docs/           mode d'emploi de la visualisation, plan de travail de la Partie 1
+part4_csp.py    autre version de la Partie 4, écrite par Saif, non utilisée
+```
 
-## Règles communes (contrat d'interface)
+## Règles communes
 
-1. Respecter exactement les noms et signatures du sujet. Les options en plus (`mrv`, `fc`, `toutes`) sont des arguments nommés avec une valeur par défaut.
-2. Bibliothèques autorisées dans `slp/` : random, math, heapq, time, itertools, matplotlib, numpy. `collections.deque` interdit pour la Pile.
-3. Tout l'aléatoire passe par un `random.Random(...)` reçu en paramètre ou créé à partir de la graine. Jamais `random.seed()`.
-4. L'`Entrepot` garde son propre générateur `random.Random(graine)` pour `generer_dfs` puis `ouvrir_passages`, dans cet ordre. Le tirage des sols glissants et l'échantillon de 18 cases de l'instance à 30 points utilisent chacun un nouveau `random.Random(G)`.
-5. Les fonctions de recherche n'utilisent que `entrepot.voisins(case)` et `entrepot.cout(case)`. `voisins` renvoie les cases dans l'ordre nord, sud, est, ouest.
-6. Un chemin introuvable donne `([], math.inf, nb_explores)` ; départ = arrivée donne `([depart], 0, 1)`.
-7. Aucune fonction ne modifie la tournée ou le chemin reçu : elle renvoie une nouvelle liste.
-8. Chaque chiffre du journal vient d'un script de `experiences/`.
-9. Le code des algorithmes notés (Parties 1 à 4 et bonus) est écrit par l'équipe, sans IA.
+1. Les noms et les signatures sont ceux du sujet. Les options en plus (`mrv`, `fc`, `toutes`) sont des arguments nommés.
+2. Dans `slp/` et `experiences/`, seules les bibliothèques autorisées servent : random, math, heapq, time, itertools, matplotlib, numpy.
+3. Tout l'aléatoire vient de G, par un `random.Random(...)`. Jamais de `random.seed()`.
+4. Une recherche renvoie `(chemin, cout, nb_explores)`. Sans chemin : `([], math.inf, nb_explores)`. Départ = arrivée : `([depart], 0, 1)`.
+5. Aucune fonction ne modifie la tournée ou le chemin qu'elle reçoit.
+6. Chaque chiffre du journal vient d'un script de `experiences/`.
+7. Une fonction se modifie dans `slp/`, jamais dans le notebook, qui est ensuite régénéré.
 
-## Workflow Git
-
-Une branche par tâche, nommée d'après la partie (`p1/pile`, `p2/a-star`), une Pull Request par tâche,
-titre commençant par la question (`Q1 Pile`). Un autre membre relit avant la fusion. Personne ne pousse
-directement sur `main`.
+**Aide d'une IA.** Une IA a aidé à écrire `cout`, `afficher`, des corrections de `generer_dfs`, les tests, les scripts d'expériences, les analyses du journal, le notebook, ce README et la visualisation 3D. Chaque membre doit savoir expliquer et modifier l'ensemble du code.
