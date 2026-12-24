@@ -4,7 +4,9 @@ Même format de retour que recherche_aveugle :
 (chemin, cout, nb_explores). File de priorité avec heapq ; à priorité égale,
 on départage par ordre d'insertion.
 """
+import heapq
 import math
+from itertools import count
 
 def _chemin_et_cout(entrepot, parents, arrivee):
     """Remonte les parents depuis l'arrivée ; renvoie (chemin, cout)."""
@@ -53,7 +55,28 @@ def cout_uniforme(entrepot, depart, arrivee):
 
     Annexe B1 : de (1, 0) à (1, 4), 6 pas, coût 6 (chemin unique).
     """
-    raise NotImplementedError
+    compteur = count()  # départage les égalités par ordre d'insertion
+    g = {depart: 0}
+    parents = {depart: None}
+    frontiere = [(0, next(compteur), depart)]
+    fermes = set()
+    nb_explores = 0
+    while frontiere:
+        _, _, case = heapq.heappop(frontiere)
+        if case in fermes:
+            continue  # entrée périmée : un meilleur chemin a déjà été traité
+        fermes.add(case)
+        nb_explores += 1
+        if case == arrivee:
+            chemin, cout = _chemin_et_cout(entrepot, parents, arrivee)
+            return chemin, cout, nb_explores
+        for voisin in entrepot.voisins(case):
+            nouveau_g = g[case] + entrepot.cout(voisin)
+            if voisin not in fermes and nouveau_g < g.get(voisin, math.inf):
+                g[voisin] = nouveau_g
+                parents[voisin] = case
+                heapq.heappush(frontiere, (nouveau_g, next(compteur), voisin))
+    return [], math.inf, nb_explores
 
 
 def a_star(entrepot, depart, arrivee, h, w=1):
