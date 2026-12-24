@@ -11,7 +11,7 @@ import random
 import matplotlib.pyplot as plt
 
 from experiences.commun import COULEURS, Rapport, chronometrer, entrepot_groupe, nombre
-from slp import config, tsp_base
+from slp import config
 from slp.tsp_base import cout_tournee, instance_30, matrice_couts, plus_proche_voisin
 from slp.tsp_exact import held_karp
 from slp.tsp_genetique import algo_genetique
@@ -53,27 +53,28 @@ def lancer_genetique(M, p_mut, graine, n_elite=2):
     return algo_genetique(M, 60, 300, p_mut, 3, n_elite, random.Random(graine))
 
 
-def compter_appels_a_star(f):
-    """Renvoie (résultat de f(), nombre d'appels à a_star faits par slp/tsp_base.py)."""
+def compter_appels_a_star(entrepot, points):
+    """Renvoie (matrice, nombre d'appels à a_star faits par matrice_couts)."""
     appels = 0
-    original = tsp_base.a_star
+    noms = matrice_couts.__globals__          # les noms que matrice_couts utilise
+    original = noms["a_star"]
 
     def a_star_compte(*args):
         nonlocal appels
         appels += 1
         return original(*args)
 
-    tsp_base.a_star = a_star_compte
+    noms["a_star"] = a_star_compte
     try:
-        return f(), appels
+        return matrice_couts(entrepot, points), appels
     finally:
-        tsp_base.a_star = original
+        noms["a_star"] = original
 
 
 def question12(r, entrepot):
     r.texte("## Question 12 : la matrice des coûts")
     points = config.POINTS
-    M, appels = compter_appels_a_star(lambda: matrice_couts(entrepot, points))
+    M, appels = compter_appels_a_star(entrepot, points)
     n = len(M)
     r.tableau(["M[i][j]"] + [f"j = {j}" for j in range(n)], [[f"i = {i}"] + M[i] for i in range(n)])
     differents = [(i, j) for i in range(n) for j in range(i + 1, n) if M[i][j] != M[j][i]]
