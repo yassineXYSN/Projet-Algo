@@ -245,7 +245,7 @@ Temps d'une requête (meilleur de 20 essais, dépend de la machine) :
 
 <!-- fin des tableaux -->
 
-**Lecture des dessins.** BFS explore presque tout l'entrepôt, dans toutes les directions (248 cases sur T1, 376 sur T2). A\* (Manhattan) se concentre vers l'arrivée sur T1 (74 cases) ; sur T2, il doit quand même en explorer 312. Sur T2, BFS traverse la zone de tri et ses cases de coût 3 (41 pas, coût 49), alors qu'A\* la contourne (47 pas, coût 47).
+**Lecture des dessins.** BFS explore dans toutes les directions : 248 des 384 cases sur T1 et 376 sur T2. A\* (Manhattan) se concentre vers l'arrivée sur T1 (74 cases) ; sur T2, il doit quand même en explorer 312. Sur T2, BFS traverse la zone de tri et ses cases de coût 3 (41 pas, coût 49), alors qu'A\* la contourne (47 pas, coût 47).
 
 **Quelle méthode recommander ?** Nous choisissons **A\* avec Manhattan**.
 
@@ -325,7 +325,7 @@ La tournée coûte 238, soit 11,2 % de plus que l'optimum de la Question 14 (214
 
 **Nombre d'états.** Un état est un couple (S, j) : les zones déjà visitées et la dernière d'entre elles. Il y a n − 1 choix pour la dernière zone j (toutes sauf le quai). Chacune des n − 2 autres zones est, ou n'est pas, dans S : 2ⁿ⁻² possibilités. On trouve (n − 1) · 2ⁿ⁻² états, soit 11 × 2¹⁰ = 11 264 pour n = 12. C'est exactement la taille de notre dictionnaire, et c'est très peu à côté des 11! = 39 916 800 ordres possibles.
 
-**Pourquoi 60 zones est impossible.** Le nombre d'états double à chaque zone ajoutée. Avec le quai et 60 zones, n = 61 et il faudrait 60 × 2⁵⁹ ≈ 3,5 × 10¹⁹ états. Même avec un seul octet par état, cela ferait environ 35 milliards de gigaoctets. C'est la mémoire qui bloque en premier, et le temps suit.
+**Pourquoi 60 zones est impossible.** Le nombre d'états fait plus que doubler à chaque zone ajoutée. Avec le quai et 60 zones, n = 61 et il faudrait 60 × 2⁵⁹ ≈ 3,5 × 10¹⁹ états. Même avec un seul octet par état, cela ferait environ 35 milliards de gigaoctets. C'est la mémoire qui bloque en premier, et le temps suit.
 
 ### Question 15 : La descente 2-opt (3 pts)
 
@@ -373,11 +373,11 @@ Probabilité d'accepter ΔE = 5 : T = 100 → 0,9512, T = 10 → 0,6065, T = 1 �
 
 <!-- fin des tableaux -->
 
-**a. Température initiale.** T0 = −Δ̄ / ln(0,8), où Δ̄ est la dégradation moyenne sur 1 000 voisins de la tournée du plus proche voisin. On obtient 178,5 pour l'échange et 116 pour le 2-opt. T0 est plus grand pour l'échange, car échanger deux zones remplace en général quatre arcs de la tournée, alors qu'inverser un segment n'en remplace que deux : la dégradation moyenne est plus forte.
+**a. Température initiale.** T0 = −Δ̄ / ln(0,8), où Δ̄ est la dégradation moyenne des voisins plus mauvais, parmi 1 000 tirés à partir de la tournée du plus proche voisin. On obtient 178,5 pour l'échange et 116 pour le 2-opt. T0 est plus grand pour l'échange, car échanger deux zones remplace en général quatre arcs de la tournée, alors qu'inverser un segment n'en remplace que deux : la dégradation moyenne est plus forte.
 
-**b et c. Lecture du tableau.** Le 2-opt fait mieux que l'échange pour les trois refroidissements. Plus on refroidit lentement, meilleur est le coût moyen. Avec le 2-opt, l'optimum 214 est atteint avec les 10 graines dès α = 0,95 ; avec l'échange, même α = 0,995 n'y arrive pas toujours (moyenne 215,2). La lenteur a un prix : environ 500 itérations pour α = 0,8, 2 100 pour 0,95 et 21 700 pour 0,995.
+**b et c. Lecture du tableau.** Le 2-opt fait mieux que l'échange pour les trois refroidissements. Refroidir plus lentement donne un coût moyen meilleur, ou égal quand l'optimum est déjà atteint. Avec le 2-opt, l'optimum 214 est atteint avec les 10 graines dès α = 0,95 ; avec l'échange, même α = 0,995 n'y arrive pas toujours (moyenne 215,2). La lenteur a un prix : environ 500 itérations pour α = 0,8, 2 100 pour 0,95 et 21 700 pour 0,995.
 
-**d. Lecture des courbes.** Au début, presque tout est accepté : le coût monte et oscille bien au-dessus du départ (238), parfois au-dessus de 400. Quand T baisse, les hausses sont refusées et le coût descend puis se fige. Avec α = 0,8, il se fige trop tôt, à 220 ; les deux autres courbes finissent à 214.
+**d. Lecture des courbes.** Au début, presque tout est accepté : le coût monte et oscille bien au-dessus du départ (238), jusqu'à dépasser 400. Quand T baisse, les hausses sont refusées et le coût descend puis se fige. Avec α = 0,8, il se fige trop tôt, à 220 ; les deux autres courbes finissent à 214.
 
 **Analyse.** Accepter parfois une solution plus mauvaise permet de sortir d'un optimum local, ce que la descente de la Question 15 ne sait pas faire. Pour ΔE = 5, la probabilité e^(−5/T) vaut :
 
