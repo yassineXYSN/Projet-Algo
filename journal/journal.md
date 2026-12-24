@@ -500,33 +500,123 @@ Matrice 61 × 61 : 1,9 s, à calculer une seule fois.
 
 ### Question 19 : Modéliser (4 pts)
 
-- Résultats (tableau ou figure dans `journal/figures/`) :
-- Valeurs de contrôle vérifiées :
-- Analyse :
+<!-- tableaux partie4 19 -->
+
+7 variables, 9 emplacements, 26 contraintes binaires (21 « tous différents » et 5 règles de distance).
+
+| Force brute | Affectations à tester |
+| --- | --- |
+| (a) sans la règle 1 | 9^7 = 4782969 |
+| (b) avec la règle 1 seulement | 9! / 2! = 181440 |
+
+<!-- fin des tableaux -->
+
+**Modèle.** Une variable par palette, un domaine de 1 à 9. Les règles sur une seule palette (2, 3, 4, 6 et 7) réduisent directement les domaines. Les règles sur deux palettes (5, 8, 9, 10 et 11) sont des triplets (X, Y, fonction). La règle 1, « tous différents », devient une contrainte par paire de palettes : 7 × 6 / 2 = 21.
+
+**Analyse : la force brute.**
+
+- (a) Sans la règle 1, chaque palette a 9 choix indépendants : 9⁷ = **4 782 969** affectations.
+- (b) Avec la règle 1 seulement, la première palette a 9 choix, la deuxième 8, et ainsi de suite : 9 × 8 × 7 × 6 × 5 × 4 × 3 = **181 440** affectations.
 
 ### Question 20 : Retour arrière simple (4 pts)
 
-- Résultats (tableau ou figure dans `journal/figures/`) :
-- Valeurs de contrôle vérifiées :
-- Analyse :
+<!-- tableaux partie4 20 -->
+
+| Recherche | Nœuds visités | Retours arrière | Solutions |
+| --- | --- | --- | --- |
+| Première solution | 9 | 1 | 1 |
+| Toutes les solutions | 573 | 46 | 239 |
+
+Première solution : FR = 1, UR = 2, CH = 6, LO = 3, FG = 7, EL = 4, VR = 8 (11 règles vérifiées : oui)
+
+<!-- fin des tableaux -->
+
+**Analyse.** La première solution demande 9 nœuds et un seul retour arrière. Après FR = 1, UR = 2, CH = 6 et LO = 3, on essaie FG = 5. EL est alors bloquée : elle doit être à 2 au plus de UR, donc entre 1 et 4, mais 1, 2 et 3 sont pris et 4 est trop près de FG. On revient en arrière, FG passe à 7 (6 est pris par CH), et la suite aboutit.
+
+Le problème a **239 solutions**. Un test le confirme en essayant les 181 440 rangements sans doublon.
+
+*Ce que nous comptons :* un nœud est un appel récursif. Un retour arrière est compté quand une palette n'a plus aucune valeur compatible.
 
 ### Question 21 : Choisir intelligemment (5 pts)
 
-- Résultats (tableau ou figure dans `journal/figures/`) :
-- Valeurs de contrôle vérifiées :
-- Analyse :
+<!-- tableaux partie4 21 -->
+
+| Variante | Nœuds visités | Retours arrière | Temps (ms) | Solutions |
+| --- | --- | --- | --- | --- |
+| Backtracking simple | 573 | 46 | 3,97 | 239 |
+| + MRV et degré | 567 | 46 | 5,03 | 239 |
+| + forward checking | 522 | 0 | 3,14 | 239 |
+| + MRV, degré et forward checking | 422 | 0 | 3,02 | 239 |
+| AC-3 puis MRV, degré et forward checking | 422 | 0 | 4,2 | 239 |
+
+Temps : meilleur de 20 essais, AC-3 compris ; il dépend de la machine.
+
+<!-- fin des tableaux -->
+
+Les cinq variantes trouvent les mêmes 239 solutions, comme le demande la valeur de contrôle.
+
+**Analyse.** La variante la plus efficace est **MRV + degré + forward checking** : 422 nœuds au lieu de 573, soit 26 % de moins, et c'est aussi l'une des plus rapides.
+
+- **Le forward checking** voit les impasses avant d'y entrer. Dès qu'un placement vide le domaine d'une autre palette, la valeur est abandonnée. C'est pourquoi il n'y a plus aucun retour arrière : les échecs sont détectés un niveau plus haut.
+- **MRV seul n'apporte presque rien** (567 nœuds). Sans forward checking, les domaines ne changent pas pendant la recherche. MRV suit donc toujours le même ordre, simplement un peu différent de celui du sujet.
+- **Les deux ensemble se renforcent :** le forward checking tient les domaines à jour, et MRV s'en sert pour placer d'abord la palette la plus contrainte.
+- **AC-3 en plus ne change pas le nombre de nœuds** (422) : les valeurs qu'il retire auraient été retirées par le forward checking. Son temps de calcul s'ajoute sans rien rapporter ici.
+
+Le gain reste modeste parce que le problème est peu contraint : il a beaucoup de solutions, et il faut toutes les parcourir.
 
 ### Question 22 : AC-3 (5 pts)
 
-- Résultats (tableau ou figure dans `journal/figures/`) :
-- Valeurs de contrôle vérifiées :
-- Analyse :
+<!-- tableaux partie4 22 -->
+
+| Palette | Avant | Après | Valeurs retirées |
+| --- | --- | --- | --- |
+| FR | {1, 2, 3} | {1, 2, 3} | 0 |
+| UR | {1, 2, 3} | {1, 2, 3} | 0 |
+| CH | {5, 6, 7, 8, 9} | {6, 7, 8, 9} | 1 |
+| LO | {1, 2, 3, 4} | {1, 2, 3, 4} | 0 |
+| FG | {2, 3, 4, 5, 6, 7, 8, 9} | {2, 3, 4, 5, 6, 7, 8, 9} | 0 |
+| EL | {1, 2, 3, 4, 5, 6, 7, 8, 9} | {1, 2, 3, 4, 5} | 4 |
+| VR | {1, 2, 3, 4, 5, 6, 7, 8, 9} | {1, 2, 3, 4, 5, 6, 7, 8, 9} | 0 |
+
+ac3() renvoie True.
+
+<!-- fin des tableaux -->
+
+**Analyse.** Deux domaines ont rétréci : CH perd 1 valeur et EL en perd 4. Les autres ne changent pas.
+
+- **Pourquoi 5 disparaît de CH :** la règle 5 impose |CH − FR| ≥ 5. Avec CH = 5, il faudrait FR ≤ 0 ou FR ≥ 10. Or FR est dans {1, 2, 3}. La valeur 5 n'a aucun support : elle est retirée.
+- **Pourquoi 6, 7, 8 et 9 disparaissent de EL :** la règle 9 impose |EL − UR| ≤ 2. Comme UR vaut au plus 3, EL vaut au plus 5. Les valeurs de 6 à 9 n'ont aucun support dans UR.
 
 ### Question 23 : La contrainte de trop (4 pts)
 
-- Résultats (tableau ou figure dans `journal/figures/`) :
-- Valeurs de contrôle vérifiées :
-- Analyse :
+<!-- tableaux partie4 23 -->
+
+a. AC-3 seul renvoie True. Domaines après AC-3 : FR {1, 2}, UR {1, 2}, CH {6, 7, 8, 9}, LO {1, 2, 3, 4}, FG {3, 4, 5, 6, 7, 8, 9}, EL {1, 2}, VR {1, 2, 3, 4, 5, 6, 7, 8, 9}
+
+b. Backtracking :
+
+| Variante | Solutions | Nœuds visités | Retours arrière |
+| --- | --- | --- | --- |
+| Backtracking simple | 0 | 75 | 49 |
+| + MRV et degré | 0 | 5 | 2 |
+| + forward checking | 0 | 3 | 2 |
+| + MRV, degré et forward checking | 0 | 3 | 2 |
+| AC-3 puis MRV, degré et forward checking | 0 | 3 | 2 |
+
+<!-- fin des tableaux -->
+
+**a.** Non. AC-3 renvoie True et aucun domaine n'est vide : il ne détecte pas l'impossibilité.
+
+**b.** Le backtracking conclut qu'il n'y a **aucune solution**, après 75 nœuds en version simple. Avec le forward checking, 3 nœuds suffisent.
+
+**Analyse : arc-cohérent mais sans solution.** AC-3 regarde les palettes deux par deux. FR, UR et EL ont chacune le domaine {1, 2} :
+
+- pour FR et UR : si FR = 1, UR peut valoir 2 ; si FR = 2, UR peut valoir 1 ;
+- c'est pareil pour FR et EL, et pour UR et EL.
+
+Chaque valeur a un support dans chaque paire, donc AC-3 ne retire rien. Mais ces supports se contredisent dès qu'on prend les trois palettes ensemble. La cohérence d'arc est une condition nécessaire, pas suffisante.
+
+**Le raisonnement de bon sens** est le principe des tiroirs : 3 palettes doivent aller dans 2 emplacements, un par palette. Deux palettes au moins partageraient le même, ce que la règle 1 interdit. On voit l'impossibilité tout de suite, sans aucune recherche.
 
 ## Bonus — Branch and Bound (+5 pts)
 
