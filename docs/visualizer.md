@@ -137,22 +137,19 @@ Compute time is the best of up to five Python runs, measured without recording.
 
 ## What was available at the last export
 
-Export of December 23, 2026, with G = 9914 (k = 65, 448 passages).
+Export of December 24, 2026, with G = 5332 (k = 40, 423 passages). G is provisional: one registration
+number is still missing in `slp/config.py`. Run `python tools/export_runs.py` again when it is final.
 
 | Algorithm | Status |
 | --- | --- |
 | Maze generation, opening passages | available |
-| Nearest neighbour, 2-opt, simulated annealing, genetic algorithm, Held-Karp | available, on provisional routes |
-| BFS, DFS, uniform cost, A*, greedy | not available yet (Part 2 stubs) |
+| BFS, DFS, uniform cost, A*, greedy | available, on the real walls and costs |
+| Nearest neighbour, 2-opt, simulated annealing, genetic algorithm, Held-Karp | available, with the real cost matrix |
 | Branch and Bound | not available yet (bonus stub) |
-| Shelf CSP, with and without MRV + forward checking | not available yet (Part 4 stubs) |
-| `Entrepot.cout` | not available yet: floor costs come from `EntrepotExemple` |
+| Shelf CSP, with and without MRV + forward checking | not available yet (`slp/csp.py` stubs) |
 
-**The tour numbers are provisional: don't copy them into the journal.** `matrice_couts` needs `a_star`,
-which isn't written yet. Until then, the exporter measures distances along the corridors carved by
-`generer_dfs`, where there is exactly one path between two points. Those routes are valid but ignore
-the k shortcuts. They also explain why every tour costs 540: without loops, many visiting orders tie.
-With `a_star` in place, the next export uses the real matrix and the note disappears.
+The annealing and genetic settings are the visualizer's own, so take the journal's numbers from
+`journal/resultats/`, not from here.
 
 ## How runs are recorded
 
