@@ -48,9 +48,9 @@ def lancer_recuit(M, T0, alpha, voisinage, graine):
     return recuit_simule(M, T0, alpha, N_PALIER, voisinage, random.Random(graine))
 
 
-def lancer_genetique(M, p_mut, graine):
+def lancer_genetique(M, p_mut, graine, n_elite=2):
     """Réglages du sujet : population 60, 300 générations, tournoi de 3, élite de 2."""
-    return algo_genetique(M, 60, 300, p_mut, 3, 2, random.Random(graine))
+    return algo_genetique(M, 60, 300, p_mut, 3, n_elite, random.Random(graine))
 
 
 def compter_appels_a_star(f):
@@ -167,6 +167,17 @@ def question17(r, M):
     haut.legend()
     r.figure(fig, "q17_genetique.png")
 
+    r.texte("Rôle de l'élitisme avec p_mut = 0,8 (moyenne sur 10 graines, G à G+9) :")
+    lignes = []
+    for n_elite in (2, 0):
+        essais = [lancer_genetique(M, 0.8, g, n_elite) for g in GRAINES]
+        remontees = [sum(b > a for a, b in zip(couts, couts[1:])) for _, couts, _ in essais]
+        lignes.append([n_elite, nombre(moyenne([couts[-1] for _, couts, _ in essais]), 1),
+                       nombre(moyenne([min(couts) for _, couts, _ in essais]), 1),
+                       nombre(moyenne(remontees), 1)])
+    r.tableau(["Élite", "Meilleur coût de la dernière génération", "Meilleur coût rencontré",
+               "Générations où le meilleur coût remonte"], lignes)
+
 
 def comparer(r, M, optimum=None):
     """Tableau de la Question 18 pour une instance. Sans optimum : meilleure tournée connue."""
@@ -202,6 +213,10 @@ def comparer(r, M, optimum=None):
     else:
         reference = min(c for _, m in mesures + tous_recuits + tous_genetiques for c, _ in m)
         r.texte(f"Référence : meilleure tournée connue (toutes méthodes et configurations), coût {reference}.")
+    r.texte("Choix des configurations (écart moyen en % sur les 10 graines) :")
+    r.tableau(["Configuration", "Écart moyen (%)"],
+              [[nom, nombre(100 * (moyenne([c for c, _ in m]) - reference) / reference)]
+               for nom, m in tous_recuits + tous_genetiques])
     lignes = []
     for nom, mesure in mesures:
         ecarts = [100 * (c - reference) / reference for c, _ in mesure]
@@ -219,6 +234,32 @@ def question18(r, entrepot, M, optimum):
     r.texte("### Instance de 30 points")
     _, M30 = instance_30(entrepot)
     comparer(r, M30)
+    essai_60_zones(r, entrepot)
+
+
+def essai_60_zones(r, entrepot):
+    """Pour l'analyse : mêmes méthodes sur le quai et 60 zones (12 points d'intérêt + 49 cases libres)."""
+    r.texte("### Essai à 60 zones, pour l'analyse (10 lancements par méthode, graines G à G+9)")
+    libres = [(l, c) for l in range(entrepot.lignes) for c in range(entrepot.colonnes)
+              if (l, c) not in config.POINTS]
+    points = config.POINTS + random.Random(G).sample(libres, 49)
+    M, ms_matrice = chronometrer(lambda: matrice_couts(entrepot, points))
+    T0 = temperature_initiale(M, voisin_2opt)
+    methodes = [
+        ("Plus proche voisin", lambda g: plus_proche_voisin(M)),
+        ("Descente 2-opt (départ aléatoire)",
+         lambda g: descente_2opt(tournee_aleatoire(len(M), random.Random(g)), M)),
+        ("Recuit simulé (2-opt, α = 0,995)", lambda g: lancer_recuit(M, T0, 0.995, voisin_2opt, g)[0]),
+        ("Recuit simulé (2-opt, α = 0,999)", lambda g: lancer_recuit(M, T0, 0.999, voisin_2opt, g)[0]),
+        ("Algorithme génétique (p_mut = 0,1)", lambda g: lancer_genetique(M, 0.1, g)[0]),
+    ]
+    lignes = []
+    for nom, f in methodes:
+        tournees, ms = chronometrer(lambda: [f(g) for g in GRAINES])
+        couts = [cout_tournee(t, M) for t in tournees]
+        lignes.append([nom, nombre(moyenne(couts), 1), min(couts), max(couts), nombre(ms / 1000, 2)])
+    r.texte(f"Matrice {len(M)} × {len(M)} : {nombre(ms_matrice / 1000, 1)} s, à calculer une seule fois.")
+    r.tableau(["Méthode", "Coût moyen", "Meilleur coût", "Pire coût", "Temps des 10 lancements (s)"], lignes)
 
 
 def main():

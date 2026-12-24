@@ -37,7 +37,7 @@ Tournée : 0 → 5 → 8 → 10 → 9 → 6 → 4 → 1 → 2 → 3 → 11 → 7
 
 - Optimum : 214, tournée 0 → 11 → 3 → 2 → 1 → 4 → 7 → 6 → 9 → 10 → 8 → 5 → 0
 - États dans le dictionnaire : 11264, formule (n − 1) · 2^(n − 2) = 11264
-- Temps : 35 ms
+- Temps : 31,4 ms
 
 ## Question 15 : descente 2-opt depuis 10 tournées aléatoires
 
@@ -84,6 +84,13 @@ Probabilité d'accepter ΔE = 5 : T = 100 → 0,9512, T = 10 → 0,6065, T = 1 �
 
 ![q17_genetique.png](../figures/q17_genetique.png)
 
+Rôle de l'élitisme avec p_mut = 0,8 (moyenne sur 10 graines, G à G+9) :
+
+| Élite | Meilleur coût de la dernière génération | Meilleur coût rencontré | Générations où le meilleur coût remonte |
+| --- | --- | --- | --- |
+| 2 | 219,3 | 219,3 | 0 |
+| 0 | 251,4 | 217,3 | 128,3 |
+
 ## Question 18 : comparaison finale (10 graines, G à G+9)
 
 Les temps dépendent de la machine ; les écarts sont reproductibles.
@@ -92,21 +99,63 @@ Les temps dépendent de la machine ; les écarts sont reproductibles.
 
 Référence : optimum de Held-Karp, coût 214.
 
+Choix des configurations (écart moyen en % sur les 10 graines) :
+
+| Configuration | Écart moyen (%) |
+| --- | --- |
+| Échange, α = 0,8 | 5,79 |
+| Échange, α = 0,95 | 3,69 |
+| Échange, α = 0,995 | 0,56 |
+| 2-opt, α = 0,8 | 2,43 |
+| 2-opt, α = 0,95 | 0 |
+| 2-opt, α = 0,995 | 0 |
+| p_mut = 0,01 | 2,99 |
+| p_mut = 0,1 | 2,8 |
+| p_mut = 0,3 | 2,85 |
+| p_mut = 0,8 | 2,48 |
+
 | Méthode | Écart moyen (%) | Meilleur écart (%) | Pire écart (%) | Temps moyen (ms) |
 | --- | --- | --- | --- | --- |
 | Plus proche voisin | 11,21 | 11,21 | 11,21 | 0,01 |
-| Descente 2-opt (départ aléatoire) | 0,65 | 0 | 2,8 | 0,36 |
-| Recuit simulé (2-opt, α = 0,95) | 0 | 0 | 0 | 5,04 |
-| Algorithme génétique (p_mut = 0,8) | 2,48 | 1,87 | 7,94 | 197,9 |
-| Held-Karp | 0 | 0 | 0 | 34,73 |
+| Descente 2-opt (départ aléatoire) | 0,65 | 0 | 2,8 | 0,37 |
+| Recuit simulé (2-opt, α = 0,95) | 0 | 0 | 0 | 7,12 |
+| Algorithme génétique (p_mut = 0,8) | 2,48 | 1,87 | 7,94 | 205,34 |
+| Held-Karp | 0 | 0 | 0 | 30,59 |
 
 ### Instance de 30 points
 
 Référence : meilleure tournée connue (toutes méthodes et configurations), coût 257.
 
+Choix des configurations (écart moyen en % sur les 10 graines) :
+
+| Configuration | Écart moyen (%) |
+| --- | --- |
+| Échange, α = 0,8 | 25,29 |
+| Échange, α = 0,95 | 25,02 |
+| Échange, α = 0,995 | 15,95 |
+| 2-opt, α = 0,8 | 24,75 |
+| 2-opt, α = 0,95 | 9,84 |
+| 2-opt, α = 0,995 | 1,87 |
+| p_mut = 0,01 | 44,28 |
+| p_mut = 0,1 | 19,81 |
+| p_mut = 0,3 | 24,05 |
+| p_mut = 0,8 | 21,83 |
+
 | Méthode | Écart moyen (%) | Meilleur écart (%) | Pire écart (%) | Temps moyen (ms) |
 | --- | --- | --- | --- | --- |
 | Plus proche voisin | 25,29 | 25,29 | 25,29 | 0,05 |
-| Descente 2-opt (départ aléatoire) | 6,3 | 0 | 11,67 | 15,97 |
-| Recuit simulé (2-opt, α = 0,995) | 1,87 | 0 | 4,67 | 75,18 |
-| Algorithme génétique (p_mut = 0,1) | 19,81 | 4,28 | 33,46 | 158,06 |
+| Descente 2-opt (départ aléatoire) | 6,3 | 0 | 11,67 | 16,67 |
+| Recuit simulé (2-opt, α = 0,995) | 1,87 | 0 | 4,67 | 95,56 |
+| Algorithme génétique (p_mut = 0,1) | 19,81 | 4,28 | 33,46 | 177,77 |
+
+### Essai à 60 zones, pour l'analyse (10 lancements par méthode, graines G à G+9)
+
+Matrice 61 × 61 : 1,9 s, à calculer une seule fois.
+
+| Méthode | Coût moyen | Meilleur coût | Pire coût | Temps des 10 lancements (s) |
+| --- | --- | --- | --- | --- |
+| Plus proche voisin | 414 | 414 | 414 | 0 |
+| Descente 2-opt (départ aléatoire) | 346,5 | 331 | 365 | 2,84 |
+| Recuit simulé (2-opt, α = 0,995) | 345,7 | 340 | 354 | 1,18 |
+| Recuit simulé (2-opt, α = 0,999) | 331,5 | 325 | 338 | 5,38 |
+| Algorithme génétique (p_mut = 0,1) | 584,2 | 514 | 729 | 2,6 |
