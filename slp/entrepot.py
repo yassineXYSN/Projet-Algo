@@ -121,28 +121,6 @@ class Entrepot:
         return 1
 
     def afficher(self, chemins=None, explores=None):
-        """Question 5 : dessine l'entrepôt avec matplotlib. Doit ressembler à la Figure 2 du sujet.
-
-        Entrées :
-          chemins  : None, ou une liste de chemins ; un chemin est une liste de cases
-                     [(l0, c0), (l1, c1), ...] du départ à l'arrivée ;
-          explores : None, ou un ensemble (ou une liste) de cases explorées par une recherche.
-        Sortie : la figure matplotlib (pour pouvoir faire fig.savefig("journal/figures/entrepot.png")).
-
-        Ce que le dessin montre :
-          - la grille 16 x 24, ligne 0 en haut, colonne 0 à gauche ;
-          - les murs en noir (bord compris), les passages ouverts sans trait ;
-          - chaque case colorée selon cout() : une couleur pour 1, une pour 2, une pour 3, avec une légende ;
-          - les 12 points d'intérêt marqués et numérotés de 0 à 11 (config.POINTS) ;
-          - si chemins est donné : chaque chemin tracé en ligne par les centres des cases ;
-          - si explores est donné : ces cases ombrées ou marquées d'un point.
-
-        Exemples d'appel :
-            e.afficher()                                            -> l'entrepôt seul
-            e.afficher(chemins=[[(8, 23), (8, 22), (7, 22)]])       -> plus un chemin de 2 pas
-            e.afficher(chemins=[c1, c2], explores={(8, 23), (8, 22)}) -> deux chemins et 2 cases explorées
-        Doit marcher dans les trois cas sans erreur.
-        """
         fig, ax = plt.subplots(figsize=(12, 8))
 
         # 1. les cases, colorées selon leur coût
