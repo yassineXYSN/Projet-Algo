@@ -1,41 +1,97 @@
 # Journal d'expériences — Smart Logistics Planner
 
-G = XXXX (même valeur que la première ligne du README)
+**G provisoire = 5332** : un numéro d'inscription manque encore dans `slp/config.py`. Les tableaux, les courbes et les chiffres des Parties 1 à 3 seront refaits quand G sera définitif. La Partie 4 ne dépend pas de G.
 
-Règle : chaque tableau et chaque courbe vient d'un script de `experiences/` relancé avec la graine du groupe.
-Les interprétations sont écrites par le responsable de la question, avec ses propres mots.
+- Chaque tableau et chaque courbe vient d'un script de `experiences/`, relancé avec la graine du groupe. Les temps dépendent de la machine ; tout le reste est reproductible.
+- Les analyses ont été rédigées avec l'aide d'une IA à partir de nos propres résultats. Chaque membre les relit et doit savoir les expliquer.
 
 ## Partie 1 — L'entrepôt (14 pts)
 
 ### Question 1 : La mémoire du robot (la Pile) (1 pt)
 
-- Résultats (tableau ou figure dans `journal/figures/`) :
-- Valeurs de contrôle vérifiées :
-- Analyse :
+`Pile` utilise une liste Python : on empile et on dépile à la fin de la liste. `depiler()` et `sommet()` lèvent `IndexError` si la pile est vide. Sept tests le vérifient dans `tests/test_structures.py` : ordre LIFO, pile vide, `sommet()` qui ne retire rien, cases sous forme de tuples, réutilisation après vidage et 1 000 éléments.
 
 ### Question 2 : La File construite avec deux Piles (2 pts)
 
-- Résultats (tableau ou figure dans `journal/figures/`) :
-- Valeurs de contrôle vérifiées :
-- Analyse :
+<!-- tableaux partie1 2 -->
+
+| Éléments enfilés puis défilés | Pire appel | Appels sans aucun déplacement | Déplacements par appel, en moyenne |
+| --- | --- | --- | --- |
+| 10 | 10 | 9 | 1 |
+| 100 | 100 | 99 | 1 |
+| 1000 | 1000 | 999 | 1 |
+
+<!-- fin des tableaux -->
+
+**Analyse : pourquoi `defiler()` est en O(1) amorti.** `enfiler(x)` empile toujours dans la pile d'entrée. `defiler()` dépile la pile de sortie ; si elle est vide, il y transvase d'abord toute la pile d'entrée, ce qui remet les éléments dans l'ordre d'arrivée.
+
+- Un appel isolé peut coûter O(n) : si la sortie est vide et que l'entrée contient n éléments, il faut les déplacer tous.
+- Mais chaque élément n'est transvasé qu'une seule fois. Dans toute sa vie, il est empilé deux fois et dépilé deux fois au plus. Donc n `enfiler` suivis de n `defiler` coûtent au plus 4n opérations élémentaires, soit un nombre constant par appel en moyenne.
+
+Le tableau le montre : pour 1 000 éléments, un seul appel en déplace 1 000 et les 999 autres n'en déplacent aucun. La moyenne est de 1 déplacement par appel, quelle que soit la taille.
 
 ### Question 3 : Génération par DFS (4 pts)
 
-- Résultats (tableau ou figure dans `journal/figures/`) :
-- Valeurs de contrôle vérifiées :
-- Analyse :
+<!-- tableaux partie1 3 -->
+
+| Contrôle | Attendu | Obtenu |
+| --- | --- | --- |
+| Passages ouverts | 383 | 383 |
+| Cases atteignables depuis (0, 0) | 384 | 384 |
+| voisins() symétrique | oui | oui |
+
+<!-- fin des tableaux -->
+
+**Analyse : pourquoi les deux premiers tests prouvent qu'il n'y a aucune boucle.** On voit le labyrinthe comme un graphe : 384 sommets (les cases) et 383 arêtes (les passages).
+
+1. Pour relier 384 cases, il faut au moins 383 passages : au départ il y a 384 morceaux séparés, et un passage réunit au plus deux morceaux.
+2. Supposons qu'il y ait une boucle. On pourrait refermer un passage de cette boucle sans isoler aucune case, puisqu'on peut faire le tour par l'autre côté. Il resterait 382 passages et toutes les cases seraient encore reliées.
+3. C'est impossible d'après le point 1. Il n'y a donc aucune boucle.
+
+Un graphe connexe à n sommets et n − 1 arêtes est un arbre : c'est la définition de l'arbre couvrant. Un seul des deux tests ne suffit pas : avec 383 passages seulement, on pourrait avoir une boucle d'un côté et une case isolée de l'autre.
 
 ### Question 4 : Un vrai entrepôt : ouvrir des passages (3 pts)
 
-- Résultats (tableau ou figure dans `journal/figures/`) :
-- Valeurs de contrôle vérifiées :
-- Analyse :
+<!-- tableaux partie1 4 -->
+
+| Contrôle | Attendu | Obtenu |
+| --- | --- | --- |
+| Passages après ouverture | 383 + 40 = 423 | 423 |
+
+BFS et DFS sur les deux versions :
+
+| Plan | Trajet | BFS : pas | DFS : pas | Même chemin ? |
+| --- | --- | --- | --- | --- |
+| labyrinthe parfait (k = 0) | T1 | 97 | 97 | oui |
+| labyrinthe parfait (k = 0) | T2 | 63 | 63 | oui |
+| entrepôt (k = 40) | T1 | 37 | 69 | non |
+| entrepôt (k = 40) | T2 | 41 | 135 | non |
+
+<!-- fin des tableaux -->
+
+**Analyse.**
+
+- **Dans le labyrinthe parfait**, il existe exactement un chemin sans détour entre deux cases. S'il y en avait deux, ils formeraient une boucle, et un arbre n'en a pas.
+- **Après l'ouverture des k passages**, chaque passage ajouté relie deux cases qui étaient déjà reliées et ferme donc une boucle. Il existe alors plusieurs chemins entre presque toutes les cases ; seules quelques cases voisines, au fond d'un cul-de-sac, n'en ont encore qu'un.
+- **Pourquoi c'est indispensable pour la Partie 2 :** avec un seul chemin possible, tous les algorithmes renvoient le même, et on ne peut comparer ni leur longueur ni leur coût. C'est ce qu'on observe : à k = 0, BFS et DFS trouvent le même chemin (97 pas sur T1, 63 sur T2). Avec k = 40, BFS descend à 37 et 41 pas, alors que DFS en fait 69 et 135. Le choix de l'algorithme devient utile.
 
 ### Question 5 : Coûts et affichage (4 pts)
 
-- Résultats (tableau ou figure dans `journal/figures/`) :
-- Valeurs de contrôle vérifiées :
-- Analyse :
+<!-- tableaux partie1 5 -->
+
+| Cases | Attendu | Obtenu |
+| --- | --- | --- |
+| Encombrées (coût 3) | 22 | 22 |
+| Glissantes (coût 2) | 18 | 18 |
+| Ordinaires (coût 1) | 344 | 344 |
+
+![q5_labyrinthe.png](figures/q5_labyrinthe.png)
+
+![q5_entrepot.png](figures/q5_entrepot.png)
+
+<!-- fin des tableaux -->
+
+Les valeurs de contrôle du sujet sont retrouvées : 22 cases de coût 3 et 18 cases de coût 2. Les cases encombrées forment deux losanges, autour du quai (0) et de la zone de tri (7) ; celui du quai est coupé par le bord est. Les cases glissantes sont tirées parmi 352 cases ordinaires qui ne sont pas des points d'intérêt : 5 % de 352 = 17,6, arrondi à 18. Les murs changent entre les deux dessins, pas les coûts.
 
 ## Partie 2 — Le robot en route (24 pts)
 
