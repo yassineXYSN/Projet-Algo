@@ -34,7 +34,8 @@ pip install -r requirements-dev.txt   # Jupyter, pour le notebook uniquement
 python -m unittest discover tests            # tous les tests
 python -m unittest tests.test_structures     # les tests d'un seul module
 jupyter notebook notebook/smart_logistics_planner.ipynb
-python -m experiences.partie1                # tableaux et courbes d'une partie
+python -m experiences.partie1                # tableaux et courbes d'une partie (partie1 à partie4)
+python -m experiences.journal                # recopie ces résultats dans journal/journal.md
 ```
 
 Visualisation 3D (hors barème, voir `viz/README.md`) :

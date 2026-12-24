@@ -146,7 +146,7 @@ number is still missing in `slp/config.py`. Run `python tools/export_runs.py` ag
 | BFS, DFS, uniform cost, A*, greedy | available, on the real walls and costs |
 | Nearest neighbour, 2-opt, simulated annealing, genetic algorithm, Held-Karp | available, with the real cost matrix |
 | Branch and Bound | not available yet (bonus stub) |
-| Shelf CSP, with and without MRV + forward checking | not available yet (`slp/csp.py` stubs) |
+| Shelf CSP, with and without MRV + forward checking | available: the first solution, without the backtracking (no `trace.emit` in `slp/csp.py`) |
 
 The annealing and genetic settings are the visualizer's own, so take the journal's numbers from
 `journal/resultats/`, not from here.
