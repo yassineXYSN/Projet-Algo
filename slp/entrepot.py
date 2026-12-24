@@ -1,5 +1,9 @@
 """Partie 1.2 : l'entrepôt (Questions 3, 4 et 5)"""
 import random
+import matplotlib.pyplot as plt
+from matplotlib.colors import ListedColormap
+from matplotlib.patches import Patch
+from slp import config
 from slp.structures import Pile, File
 class Entrepot:
 
@@ -10,6 +14,7 @@ class Entrepot:
         self.rng = random.Random(graine)
         self.mur_ver = [[True for _ in range(Q - 1)] for _ in range(P)]
         self.mur_hor = [[True for _ in range(Q)] for _ in range(P - 1)]
+        self.glissantes = self._tirer_glissantes()
 
 
     def _cases_adjacentes(self,case: tuple[int,int]):
@@ -87,35 +92,33 @@ class Entrepot:
     def nb_passages(self):
         return sum(row.count(False) for row in self.mur_hor) + sum(row.count(False) for row in self.mur_ver)
 
-    # ----- Coûts et affichage (Question 5) -------------------------------------
+
+    def _distance(self, case1: tuple[int,int], case2: tuple[int,int]):
+        return abs(case1[0] - case2[0]) + abs(case1[1] - case2[1])
+
+
+    def _est_encombree(self, case: tuple[int,int]):
+        quai = config.POINTS[config.QUAI]
+        tri = config.POINTS[config.ZONE_TRI]
+        return self._distance(case, quai) <= 2 or self._distance(case, tri) <= 2
+
+
+    def _tirer_glissantes(self):
+        ordinaires = []
+        for l in range(self.lignes):
+            for c in range(self.colonnes):
+                if not self._est_encombree((l, c)) and (l, c) not in config.POINTS:
+                    ordinaires.append((l, c))
+        rng = random.Random(self.graine)    # nouveau générateur : les coûts ne dépendent pas des murs
+        return set(rng.sample(ordinaires, round(0.05 * len(ordinaires))))
+
 
     def cout(self, case):
-        """Question 5 (4 pts) : coût pour ENTRER dans case : 3, 2 ou 1.
-
-        Règles du sujet, dans cet ordre :
-          3  zone encombrée : distance de Manhattan <= 2 du quai (point 0, (8, 23))
-             ou de la zone de tri (point 7, (10, 10)) ; 13 cases autour du point 7 et 9 autour
-             du quai (il touche le bord est), soit 22 ;
-          2  sol glissant : parmi les cases ordinaires (pas de coût 3) qui ne sont pas des points
-             d'intérêt, classées ligne par ligne (352 cases), 5 % arrondi = 18 cases tirées avec
-             un NOUVEAU random.Random(G) (pas celui du labyrinthe : les coûts ne dépendent pas des murs) ;
-          1  sinon.
-        Le tirage peut être fait une seule fois (par exemple au premier appel) puis gardé.
-
-        Exemples (vrais pour toute graine) :
-            cout((8, 23))  -> 3     le quai lui-même (distance 0)
-            cout((9, 22))  -> 3     distance 1 + 1 = 2 du quai
-            cout((6, 23))  -> 3     distance 2 du quai
-            cout((10, 10)) -> 3     la zone de tri
-            cout((10, 12)) -> 3     distance 2 de la zone de tri
-            cout((11, 11)) -> 3     distance 1 + 1 = 2 de la zone de tri
-            cout((1, 3))   -> 1     point d'intérêt 1, loin des deux zones : jamais glissant
-            cout((4, 22))  -> 1     point 11, distance 4 + 1 = 5 du quai
-            cout((10, 13)) -> 1 ou 2 selon G   distance 3 : case ordinaire
-        Contrôles : sur les 384 cases, exactement 22 renvoient 3 et 18 renvoient 2 ;
-        aucun des 12 points d'intérêt ne renvoie 2. Seul endroit à modifier si le jury change la règle.
-        """
-        raise NotImplementedError
+        if self._est_encombree(case):
+            return 3
+        if case in self.glissantes:
+            return 2
+        return 1
 
     def afficher(self, chemins=None, explores=None):
         """Question 5 : dessine l'entrepôt avec matplotlib. Doit ressembler à la Figure 2 du sujet.
@@ -140,4 +143,49 @@ class Entrepot:
             e.afficher(chemins=[c1, c2], explores={(8, 23), (8, 22)}) -> deux chemins et 2 cases explorées
         Doit marcher dans les trois cas sans erreur.
         """
-        raise NotImplementedError
+        fig, ax = plt.subplots(figsize=(12, 8))
+
+        # 1. les cases, colorées selon leur coût
+        couleurs = ["white", "skyblue", "orange"]
+        couts = [[self.cout((l, c)) for c in range(self.colonnes)] for l in range(self.lignes)]
+        ax.imshow(couts, cmap=ListedColormap(couleurs), vmin=1, vmax=3)
+
+        # 2. les murs : x = colonne, y = ligne, et le bord d'une case est à 0.5 de son centre
+        for l in range(self.lignes):
+            for c in range(self.colonnes - 1):
+                if self.mur_ver[l][c]:
+                    ax.plot([c + 0.5, c + 0.5], [l - 0.5, l + 0.5], color="black", linewidth=2)
+        for l in range(self.lignes - 1):
+            for c in range(self.colonnes):
+                if self.mur_hor[l][c]:
+                    ax.plot([c - 0.5, c + 0.5], [l + 0.5, l + 0.5], color="black", linewidth=2)
+        for bord in ax.spines.values():
+            bord.set_linewidth(3)
+
+        # 3. les cases explorées
+        if explores:
+            ax.scatter([c for l, c in explores], [l for l, c in explores], color="green", s=25, zorder=3)
+
+        # 4. les chemins
+        if chemins:
+            for i in range(len(chemins)):
+                ax.plot([c for l, c in chemins[i]], [l for l, c in chemins[i]],
+                        linewidth=3, zorder=4, label=f"chemin {i + 1}")
+
+        # 5. les points d'intérêt numérotés
+        for i in range(len(config.POINTS)):
+            l, c = config.POINTS[i]
+            if l < self.lignes and c < self.colonnes:
+                ax.scatter(c, l, color="red", s=200, zorder=5)
+                ax.text(c, l, str(i), color="white", ha="center", va="center", zorder=6)
+
+        # 6. la légende et les axes
+        noms = ["allée (1)", "sol glissant (2)", "zone encombrée (3)"]
+        legende = [Patch(facecolor=couleurs[i], edgecolor="black", label=noms[i]) for i in range(3)]
+        legende += ax.get_legend_handles_labels()[0]
+        ax.legend(handles=legende, loc="upper center", bbox_to_anchor=(0.5, -0.05), ncol=4)
+        ax.set_xticks(range(self.colonnes))
+        ax.set_yticks(range(self.lignes))
+        ax.set_xlim(-0.5, self.colonnes - 0.5)
+        ax.set_ylim(self.lignes - 0.5, -0.5)
+        return fig
