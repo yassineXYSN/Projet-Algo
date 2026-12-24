@@ -51,12 +51,10 @@ DIAGONALES = False
 
 
 def graine():
-    """Renvoie G, ou lève une erreur claire tant que G n'est pas renseignée."""
     if G is None:
         raise RuntimeError("G n'est pas encore définie : renseignez G dans slp/config.py")
     return G
 
 
 def nb_passages_a_ouvrir(g):
-    """k = 40 + (G mod 31), formule de la Question 4."""
     return 40 + g % 31
