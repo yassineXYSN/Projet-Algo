@@ -103,4 +103,30 @@ def glouton(entrepot, depart, arrivee, h):
 
     Annexe B1 avec h_manhattan : coût 10.
     """
-    raise NotImplementedError
+    frontiere = [depart]        # cases en attente
+    parents = {depart: None}    # case d'où l'on vient (et cases déjà vues)
+    nb_explores = 0
+
+    while len(frontiere) > 0:
+        # 1. Choisir la case de plus petit h
+        meilleure = frontiere[0]
+        for case in frontiere:
+            if h(case, arrivee) < h(meilleure, arrivee):
+                meilleure = case
+
+        # 2. La retirer : elle est explorée
+        frontiere.remove(meilleure)
+        nb_explores += 1
+
+        # 3. Si c'est l'arrivée, c'est fini
+        if meilleure == arrivee:
+            chemin, cout = _chemin_et_cout(entrepot, parents, arrivee)
+            return chemin, cout, nb_explores
+
+        # 4. Ajouter les voisines jamais vues
+        for voisine in entrepot.voisins(meilleure):
+            if voisine not in parents:
+                parents[voisine] = meilleure
+                frontiere.append(voisine)
+
+    return [], math.inf, nb_explores    # aucun chemin
