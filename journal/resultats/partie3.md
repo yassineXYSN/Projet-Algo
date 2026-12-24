@@ -37,7 +37,7 @@ Tournée : 0 → 5 → 8 → 10 → 9 → 6 → 4 → 1 → 2 → 3 → 11 → 7
 
 - Optimum : 214, tournée 0 → 11 → 3 → 2 → 1 → 4 → 7 → 6 → 9 → 10 → 8 → 5 → 0
 - États dans le dictionnaire : 11264, formule (n − 1) · 2^(n − 2) = 11264
-- Temps : 31,5 ms
+- Temps : 35 ms
 
 ## Question 15 : descente 2-opt depuis 10 tournées aléatoires
 
@@ -95,11 +95,18 @@ Référence : optimum de Held-Karp, coût 214.
 | Méthode | Écart moyen (%) | Meilleur écart (%) | Pire écart (%) | Temps moyen (ms) |
 | --- | --- | --- | --- | --- |
 | Plus proche voisin | 11,21 | 11,21 | 11,21 | 0,01 |
-| Descente 2-opt (départ aléatoire) | 0,65 | 0 | 2,8 | 0,37 |
-| Recuit simulé (2-opt, α = 0,95) | 0 | 0 | 0 | 7,28 |
-| Algorithme génétique (p_mut = 0,8) | 2,48 | 1,87 | 7,94 | 195,43 |
-| Held-Karp | 0 | 0 | 0 | 33,88 |
+| Descente 2-opt (départ aléatoire) | 0,65 | 0 | 2,8 | 0,36 |
+| Recuit simulé (2-opt, α = 0,95) | 0 | 0 | 0 | 5,04 |
+| Algorithme génétique (p_mut = 0,8) | 2,48 | 1,87 | 7,94 | 197,9 |
+| Held-Karp | 0 | 0 | 0 | 34,73 |
 
 ### Instance de 30 points
 
-En attente : `instance_30` lit `entrepot.P` et `entrepot.Q`, alors que `Entrepot` les appelle `lignes` et `colonnes`. Choix à faire par l'équipe.
+Référence : meilleure tournée connue (toutes méthodes et configurations), coût 257.
+
+| Méthode | Écart moyen (%) | Meilleur écart (%) | Pire écart (%) | Temps moyen (ms) |
+| --- | --- | --- | --- | --- |
+| Plus proche voisin | 25,29 | 25,29 | 25,29 | 0,05 |
+| Descente 2-opt (départ aléatoire) | 6,3 | 0 | 11,67 | 15,97 |
+| Recuit simulé (2-opt, α = 0,995) | 1,87 | 0 | 4,67 | 75,18 |
+| Algorithme génétique (p_mut = 0,1) | 19,81 | 4,28 | 33,46 | 158,06 |

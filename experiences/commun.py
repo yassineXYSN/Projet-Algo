@@ -6,7 +6,6 @@ Les scripts appellent les fonctions de slp/ et mettent leurs résultats en forme
 Rien n'est écrit en dur : tout est recalculé à partir de la graine G de slp/config.py.
 """
 
-import pathlib
 import time
 
 import matplotlib
@@ -17,9 +16,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 from slp import config  # noqa: E402
 from slp.entrepot import Entrepot  # noqa: E402
 
-RACINE = pathlib.Path(__file__).resolve().parent.parent
-FIGURES = RACINE / "journal" / "figures"
-RESULTATS = RACINE / "journal" / "resultats"
+FIGURES = "journal/figures"      # chemins depuis la racine du dépôt
+RESULTATS = "journal/resultats"
 COULEURS = ["#257de0", "#f47230", "#00b894", "#f2a600"]  # lisibles aussi par les daltoniens
 EN_ATTENTE = "en attente"
 
@@ -81,12 +79,11 @@ class Rapport:
         self.texte("\n".join(rendu))
 
     def figure(self, fig, nom):
-        FIGURES.mkdir(parents=True, exist_ok=True)
-        fig.savefig(FIGURES / nom, dpi=130, bbox_inches="tight")
+        fig.savefig(f"{FIGURES}/{nom}", dpi=130, bbox_inches="tight")
         plt.close(fig)
         self.texte(f"![{nom}](../figures/{nom})")
 
     def ecrire(self, nom):
-        RESULTATS.mkdir(parents=True, exist_ok=True)
-        (RESULTATS / nom).write_text("\n".join(self.lignes).rstrip() + "\n", encoding="utf-8")
+        with open(f"{RESULTATS}/{nom}", "w", encoding="utf-8") as fichier:
+            fichier.write("\n".join(self.lignes).rstrip() + "\n")
         print(f"Écrit : journal/resultats/{nom}")

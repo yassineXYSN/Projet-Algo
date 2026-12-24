@@ -60,12 +60,12 @@ Temps d'une requête (meilleur de 20 essais, dépend de la machine) :
 | BFS | en attente | en attente |
 | DFS | en attente | en attente |
 | Coût uniforme | en attente | en attente |
-| Glouton (Manhattan) | 0,12 | 0,15 |
-| A* (h nulle) | 0,57 | 1 |
-| A* (Tchebychev) | 0,29 | 1,44 |
-| A* (Euclide) | 0,31 | 1,83 |
-| A* (Manhattan) | 0,22 | 1,36 |
-| A* pondéré (Manhattan, w = 2) | 0,16 | 0,45 |
+| Glouton (Manhattan) | 0,12 | 0,14 |
+| A* (h nulle) | 0,58 | 0,99 |
+| A* (Tchebychev) | 0,29 | 1,43 |
+| A* (Euclide) | 0,31 | 1,84 |
+| A* (Manhattan) | 0,22 | 1,37 |
+| A* pondéré (Manhattan, w = 2) | 0,16 | 0,31 |
 
 Figure BFS, T1 : en attente.
 

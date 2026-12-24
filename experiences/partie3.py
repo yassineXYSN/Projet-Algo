@@ -7,7 +7,6 @@ Lancement depuis la racine :
 """
 
 import random
-from unittest import mock
 
 import matplotlib.pyplot as plt
 
@@ -54,17 +53,33 @@ def lancer_genetique(M, p_mut, graine):
     return algo_genetique(M, 60, 300, p_mut, 3, 2, random.Random(graine))
 
 
+def compter_appels_a_star(f):
+    """Renvoie (résultat de f(), nombre d'appels à a_star faits par slp/tsp_base.py)."""
+    appels = 0
+    original = tsp_base.a_star
+
+    def a_star_compte(*args):
+        nonlocal appels
+        appels += 1
+        return original(*args)
+
+    tsp_base.a_star = a_star_compte
+    try:
+        return f(), appels
+    finally:
+        tsp_base.a_star = original
+
+
 def question12(r, entrepot):
     r.texte("## Question 12 : la matrice des coûts")
     points = config.POINTS
-    with mock.patch.object(tsp_base, "a_star", wraps=tsp_base.a_star) as compteur:
-        M = matrice_couts(entrepot, points)
+    M, appels = compter_appels_a_star(lambda: matrice_couts(entrepot, points))
     n = len(M)
     r.tableau(["M[i][j]"] + [f"j = {j}" for j in range(n)], [[f"i = {i}"] + M[i] for i in range(n)])
     differents = [(i, j) for i in range(n) for j in range(i + 1, n) if M[i][j] != M[j][i]]
     relation = all(M[i][j] - M[j][i] == entrepot.cout(points[j]) - entrepot.cout(points[i])
                    for i in range(n) for j in range(n))
-    r.texte(f"- Appels à A* : {compteur.call_count}\n"
+    r.texte(f"- Appels à A* : {appels}\n"
             f"- Couples (i, j), i < j, avec M[i][j] ≠ M[j][i] : {len(differents)} sur {n * (n - 1) // 2}\n"
             f"- Relation M[i][j] − M[j][i] = cout(j) − cout(i) vérifiée partout : {'oui' if relation else 'non'}")
     r.texte("Couples concernés : " + ", ".join(str(c) for c in differents))
@@ -202,10 +217,6 @@ def question18(r, entrepot, M, optimum):
     r.texte("### Instance de 12 points")
     comparer(r, M, optimum)
     r.texte("### Instance de 30 points")
-    if not hasattr(entrepot, "P"):
-        r.texte("En attente : `instance_30` lit `entrepot.P` et `entrepot.Q`, alors que `Entrepot` "
-                "les appelle `lignes` et `colonnes`. Choix à faire par l'équipe.")
-        return
     _, M30 = instance_30(entrepot)
     comparer(r, M30)
 
