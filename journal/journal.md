@@ -250,7 +250,7 @@ Temps d'une requête (meilleur de 20 essais, dépend de la machine) :
 **Quelle méthode recommander ?** Nous choisissons **A\* avec Manhattan**.
 
 - La limite d'une seconde n'élimine personne : toutes les méthodes répondent en quelques millisecondes sur notre entrepôt. On peut donc exiger l'optimum.
-- Parmi les méthodes toujours optimales (coût uniforme et A\*), c'est elle qui explore le moins de cases.
+- Parmi les méthodes toujours optimales (coût uniforme et A\*), c'est elle qui explore le moins de cases : 74 sur T1 et 312 sur T2, contre 228 et 371 pour le coût uniforme.
 - BFS et DFS ne sont pas optimaux en coût. Le glouton et w = 2 explorent moins, mais se trompent sur T2.
 - Si l'entrepôt devenait assez grand pour approcher la seconde, nous passerions à A\* avec w = 2, dont l'erreur est bornée.
 
@@ -300,6 +300,8 @@ Couples concernés : (0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (0, 8), (0,
 Par exemple, M[0][1] = 44 et M[1][0] = 46 : l'écart vaut cout(1) − cout(0) = 1 − 3 = −2.
 
 *Pourquoi 20 :* seuls les points 0 et 7 sont en zone encombrée (coût 3) ; les dix autres coûtent 1. La différence n'est pas nulle quand un seul des deux points est 0 ou 7, soit 2 × 10 = 20 couples. Le couple (0, 7) est symétrique, car les deux points coûtent 3.
+
+*Conséquence :* inverser un segment change le coût de ses arcs. Notre descente 2-opt et notre recuit recalculent donc le coût complet de la tournée après chaque inversion.
 
 ### Question 13 : Une première solution, gloutonne (2 pts)
 
