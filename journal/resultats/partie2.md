@@ -8,20 +8,29 @@ G = 5332, k = 40
 
 ## Question 6 : le chemin de BFS est-il aussi le moins coûteux ?
 
-`bfs` : en attente.
+Contre-exemples : 41 trajets sur 132 entre points d'intérêt.
 
-## Question 7 : longueur des chemins de BFS et DFS
+| Trajet | BFS : pas | BFS : coût | Optimal : pas | Optimal : coût |
+| --- | --- | --- | --- | --- |
+| 0 → 6 | 44 | 68 | 48 | 57 |
+| 5 → 4 | 22 | 36 | 22 | 25 |
+| 6 → 10 | 27 | 41 | 31 | 31 |
+
+## Question 7 (et comparaison de la Question 4) : longueur des chemins de BFS et DFS
 
 | Plan | Trajet | BFS : pas | DFS : pas |
 | --- | --- | --- | --- |
-| labyrinthe parfait (k = 0) | T1 | en attente | en attente |
-| labyrinthe parfait (k = 0) | T2 | en attente | en attente |
-| notre entrepôt (k > 0) | T1 | en attente | en attente |
-| notre entrepôt (k > 0) | T2 | en attente | en attente |
+| labyrinthe parfait (k = 0) | T1 | 97 | 97 |
+| labyrinthe parfait (k = 0) | T2 | 63 | 63 |
+| notre entrepôt (k > 0) | T1 | 37 | 69 |
+| notre entrepôt (k > 0) | T2 | 41 | 135 |
 
 ## Question 8 : coût uniforme contre BFS, sur les 132 trajets entre points d'intérêt
 
-`cout_uniforme` ou `bfs` : en attente.
+| Méthode | Trajets au coût minimal | Trajets trop chers | Pire surcoût |
+| --- | --- | --- | --- |
+| BFS | 91 | 41 | 11 |
+| Coût uniforme | 132 | 0 | 0 |
 
 ## Question 9 : cases explorées par A* selon l'heuristique
 
@@ -43,9 +52,9 @@ G = 5332, k = 40
 
 | Méthode | T1 pas | T1 coût | T1 explorées | T2 pas | T2 coût | T2 explorées | Optimal en coût ? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| BFS | en attente | en attente | en attente | en attente | en attente | en attente | en attente |
-| DFS | en attente | en attente | en attente | en attente | en attente | en attente | en attente |
-| Coût uniforme | en attente | en attente | en attente | en attente | en attente | en attente | en attente |
+| BFS | 37 | 47 | 248 | 41 | 49 | 376 | non |
+| DFS | 69 | 87 | 290 | 135 | 142 | 320 | non |
+| Coût uniforme | 37 | 44 | 228 | 47 | 47 | 371 | oui |
 | Glouton (Manhattan) | 37 | 44 | 54 | 47 | 59 | 56 | non |
 | A* (h nulle) | 37 | 44 | 228 | 47 | 47 | 371 | oui |
 | A* (Tchebychev) | 37 | 44 | 102 | 47 | 47 | 342 | oui |
@@ -57,19 +66,19 @@ Temps d'une requête (meilleur de 20 essais, dépend de la machine) :
 
 | Méthode | T1 (ms) | T2 (ms) |
 | --- | --- | --- |
-| BFS | en attente | en attente |
-| DFS | en attente | en attente |
-| Coût uniforme | en attente | en attente |
-| Glouton (Manhattan) | 0,12 | 0,14 |
-| A* (h nulle) | 0,58 | 0,99 |
-| A* (Tchebychev) | 0,29 | 1,43 |
-| A* (Euclide) | 0,31 | 1,84 |
-| A* (Manhattan) | 0,22 | 1,37 |
-| A* pondéré (Manhattan, w = 2) | 0,16 | 0,31 |
+| BFS | 0,52 | 0,79 |
+| DFS | 0,5 | 0,52 |
+| Coût uniforme | 0,55 | 0,91 |
+| Glouton (Manhattan) | 0,16 | 0,19 |
+| A* (h nulle) | 0,71 | 1,21 |
+| A* (Tchebychev) | 0,47 | 2,23 |
+| A* (Euclide) | 0,51 | 3,04 |
+| A* (Manhattan) | 0,35 | 2,08 |
+| A* pondéré (Manhattan, w = 2) | 0,23 | 0,46 |
 
-Figure BFS, T1 : en attente.
+![q11_bfs_T1.png](../figures/q11_bfs_T1.png)
 
-Figure BFS, T2 : en attente.
+![q11_bfs_T2.png](../figures/q11_bfs_T2.png)
 
 ![q11_a_star_T1.png](../figures/q11_a_star_T1.png)
 

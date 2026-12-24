@@ -88,7 +88,7 @@ def question6(r, entrepot):
 
 
 def question7(r, entrepot, labyrinthe):
-    r.texte("## Question 7 : longueur des chemins de BFS et DFS")
+    r.texte("## Question 7 (et comparaison de la Question 4) : longueur des chemins de BFS et DFS")
     lignes = []
     for nom, e in (("labyrinthe parfait (k = 0)", labyrinthe), ("notre entrepôt (k > 0)", entrepot)):
         for t, trajet in TRAJETS.items():
