@@ -60,10 +60,13 @@ def nombre(x, decimales=2):
 class Rapport:
     """Accumule du texte Markdown, l'affiche à l'écran et l'écrit dans journal/resultats/."""
 
-    def __init__(self, titre, commande):
+    def __init__(self, titre, commande, avec_graine=True):
         self.lignes = []
         self.texte(f"# {titre}")
         self.texte(f"Fichier généré par `{commande}` : ne pas le modifier à la main, relancer le script.")
+        if not avec_graine:
+            self.texte("Cette partie n'utilise pas la graine G : ses résultats ne changeront pas.")
+            return
         self.texte(f"G = {config.graine()}, k = {config.nb_passages_a_ouvrir(config.graine())}")
         if numeros_manquants():
             self.texte(f"**G provisoire** : il manque {', '.join(numeros_manquants())} dans `slp/config.py`. "
