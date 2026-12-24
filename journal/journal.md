@@ -264,45 +264,237 @@ Temps d'une requête (meilleur de 20 essais, dépend de la machine) :
 
 ### Question 12 : La matrice des coûts (4 pts)
 
-- Résultats (tableau ou figure dans `journal/figures/`) :
-- Valeurs de contrôle vérifiées :
-- Analyse :
+<!-- tableaux partie3 12 -->
+
+| M[i][j] | j = 0 | j = 1 | j = 2 | j = 3 | j = 4 | j = 5 | j = 6 | j = 7 | j = 8 | j = 9 | j = 10 | j = 11 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| i = 0 | 0 | 44 | 37 | 33 | 51 | 29 | 57 | 50 | 37 | 57 | 40 | 40 |
+| i = 1 | 46 | 0 | 13 | 23 | 17 | 21 | 23 | 32 | 31 | 33 | 31 | 34 |
+| i = 2 | 39 | 13 | 0 | 16 | 20 | 13 | 26 | 32 | 22 | 36 | 22 | 27 |
+| i = 3 | 35 | 23 | 16 | 0 | 30 | 12 | 36 | 33 | 23 | 40 | 23 | 13 |
+| i = 4 | 53 | 17 | 20 | 30 | 0 | 25 | 8 | 17 | 34 | 18 | 34 | 41 |
+| i = 5 | 31 | 21 | 13 | 12 | 25 | 0 | 31 | 21 | 11 | 28 | 11 | 19 |
+| i = 6 | 59 | 23 | 26 | 36 | 8 | 31 | 0 | 17 | 40 | 14 | 31 | 47 |
+| i = 7 | 50 | 30 | 30 | 31 | 15 | 19 | 15 | 0 | 24 | 21 | 24 | 38 |
+| i = 8 | 39 | 31 | 22 | 23 | 34 | 11 | 40 | 26 | 0 | 27 | 10 | 30 |
+| i = 9 | 59 | 33 | 36 | 40 | 18 | 28 | 14 | 23 | 27 | 0 | 17 | 47 |
+| i = 10 | 42 | 31 | 22 | 23 | 34 | 11 | 31 | 26 | 10 | 17 | 0 | 30 |
+| i = 11 | 42 | 34 | 27 | 13 | 41 | 19 | 47 | 40 | 30 | 47 | 30 | 0 |
+
+- Appels à A* : 132
+- Couples (i, j), i < j, avec M[i][j] ≠ M[j][i] : 20 sur 66
+- Relation M[i][j] − M[j][i] = cout(j) − cout(i) vérifiée partout : oui
+
+Couples concernés : (0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (0, 8), (0, 9), (0, 10), (0, 11), (1, 7), (2, 7), (3, 7), (4, 7), (5, 7), (6, 7), (7, 8), (7, 9), (7, 10), (7, 11)
+
+<!-- fin des tableaux -->
+
+**a. Nombre d'appels.** On appelle A\* une fois par couple (i, j) avec i ≠ j, soit 12 × 11 = 132 appels. La diagonale vaut 0 sans calcul.
+
+**b. La matrice n'est pas symétrique :** 20 couples sur 66 sont différents.
+
+*Pourquoi exactement :* prenons un chemin de i à j et parcourons-le à l'envers. Les cases sont les mêmes, mais à l'aller on paie j et pas i, et au retour on paie i et pas j. Si S est la somme des coûts de toutes les cases du chemin, extrémités comprises, l'aller coûte S − cout(i) et le retour S − cout(j). L'écart ne dépend pas du chemin choisi, donc le meilleur chemin aller, pris à l'envers, est aussi le meilleur retour. On obtient :
+
+**M[i][j] − M[j][i] = cout(j) − cout(i)**
+
+Par exemple, M[0][1] = 44 et M[1][0] = 46 : l'écart vaut cout(1) − cout(0) = 1 − 3 = −2.
+
+*Pourquoi 20 :* seuls les points 0 et 7 sont en zone encombrée (coût 3) ; les dix autres coûtent 1. La différence n'est pas nulle quand un seul des deux points est 0 ou 7, soit 2 × 10 = 20 couples. Le couple (0, 7) est symétrique, car les deux points coûtent 3.
 
 ### Question 13 : Une première solution, gloutonne (2 pts)
 
-- Résultats (tableau ou figure dans `journal/figures/`) :
-- Valeurs de contrôle vérifiées :
-- Analyse :
+<!-- tableaux partie3 13 -->
+
+Tournée : 0 → 5 → 8 → 10 → 9 → 6 → 4 → 1 → 2 → 3 → 11 → 7 → 0, coût 238
+
+<!-- fin des tableaux -->
+
+La tournée coûte 238, soit 11,2 % de plus que l'optimum de la Question 14 (214). Le glouton choisit toujours l'étape la moins chère sans prévoir la fin : la zone 7 est laissée pour la fin, ce qui coûte 40 pour y aller depuis 11, puis 50 pour rentrer au quai.
 
 ### Question 14 : Held-Karp (programmation dynamique) (4 pts)
 
-- Résultats (tableau ou figure dans `journal/figures/`) :
-- Valeurs de contrôle vérifiées :
-- Analyse :
+<!-- tableaux partie3 14 -->
+
+- Optimum : 214, tournée 0 → 11 → 3 → 2 → 1 → 4 → 7 → 6 → 9 → 10 → 8 → 5 → 0
+- États dans le dictionnaire : 11264, formule (n − 1) · 2^(n − 2) = 11264
+- Temps : 31,4 ms
+
+<!-- fin des tableaux -->
+
+**Nombre d'états.** Un état est un couple (S, j) : les zones déjà visitées et la dernière d'entre elles. Il y a n − 1 choix pour la dernière zone j (toutes sauf le quai). Chacune des n − 2 autres zones est, ou n'est pas, dans S : 2ⁿ⁻² possibilités. On trouve (n − 1) · 2ⁿ⁻² états, soit 11 × 2¹⁰ = 11 264 pour n = 12. C'est exactement la taille de notre dictionnaire, et c'est très peu à côté des 11! = 39 916 800 ordres possibles.
+
+**Pourquoi 60 zones est impossible.** Le nombre d'états double à chaque zone ajoutée. Avec le quai et 60 zones, n = 61 et il faudrait 60 × 2⁵⁹ ≈ 3,5 × 10¹⁹ états. Même avec un seul octet par état, cela ferait environ 35 milliards de gigaoctets. C'est la mémoire qui bloque en premier, et le temps suit.
 
 ### Question 15 : La descente 2-opt (3 pts)
 
-- Résultats (tableau ou figure dans `journal/figures/`) :
-- Valeurs de contrôle vérifiées :
-- Analyse :
+<!-- tableaux partie3 15 -->
+
+| Essai | Coût de départ | Coût final | Optimum atteint ? |
+| --- | --- | --- | --- |
+| 1 | 371 | 214 | oui |
+| 2 | 389 | 220 | non |
+| 3 | 333 | 220 | non |
+| 4 | 304 | 214 | oui |
+| 5 | 344 | 214 | oui |
+| 6 | 381 | 220 | non |
+| 7 | 366 | 214 | oui |
+| 8 | 305 | 220 | non |
+| 9 | 333 | 214 | oui |
+| 10 | 389 | 214 | oui |
+
+Optimum atteint 6 fois sur 10.
+
+<!-- fin des tableaux -->
+
+**Analyse.** Non, on n'atteint pas toujours l'optimum : 6 départs sur 10 arrivent à 214, les 4 autres s'arrêtent à 220.
+
+Une tournée de 12 points a 55 voisines 2-opt (on choisit les deux bouts du segment parmi 11 positions). La descente s'arrête quand aucune des 55 n'est strictement meilleure. Elle est alors dans un **optimum local** : la meilleure tournée de son voisinage, mais pas forcément la meilleure de toutes. Pour quitter 220 et rejoindre 214, il faudrait faire plusieurs inversions, dont la première n'améliore rien, et la descente la refuse. Le résultat dépend donc du départ. Relancer depuis plusieurs départs et garder le meilleur aide beaucoup : ici, 10 essais suffisent.
 
 ### Question 16 : Le recuit simulé (Simulated Annealing) (6 pts)
 
-- Résultats (tableau ou figure dans `journal/figures/`) :
-- Valeurs de contrôle vérifiées :
-- Analyse :
+<!-- tableaux partie3 16 -->
+
+a. Température initiale : Échange T0 = 178,5, 2-opt T0 = 116
+
+c. Coût moyen sur 10 graines (G à G+9), n_palier = 20 :
+
+| Voisinage | α = 0,8 | α = 0,95 | α = 0,995 |
+| --- | --- | --- | --- |
+| Échange | 226,4 | 221,9 | 215,2 |
+| 2-opt | 219,2 | 214 | 214 |
+
+d. Coût courant au fil des itérations (voisin_2opt, graine G) :
+
+![q16_recuit.png](figures/q16_recuit.png)
+
+Probabilité d'accepter ΔE = 5 : T = 100 → 0,9512, T = 10 → 0,6065, T = 1 → 0,0067
+
+<!-- fin des tableaux -->
+
+**a. Température initiale.** T0 = −Δ̄ / ln(0,8), où Δ̄ est la dégradation moyenne sur 1 000 voisins de la tournée du plus proche voisin. On obtient 178,5 pour l'échange et 116 pour le 2-opt. T0 est plus grand pour l'échange, car échanger deux zones remplace en général quatre arcs de la tournée, alors qu'inverser un segment n'en remplace que deux : la dégradation moyenne est plus forte.
+
+**b et c. Lecture du tableau.** Le 2-opt fait mieux que l'échange pour les trois refroidissements. Plus on refroidit lentement, meilleur est le coût moyen. Avec le 2-opt, l'optimum 214 est atteint avec les 10 graines dès α = 0,95 ; avec l'échange, même α = 0,995 n'y arrive pas toujours (moyenne 215,2). La lenteur a un prix : environ 500 itérations pour α = 0,8, 2 100 pour 0,95 et 21 700 pour 0,995.
+
+**d. Lecture des courbes.** Au début, presque tout est accepté : le coût monte et oscille bien au-dessus du départ (238), parfois au-dessus de 400. Quand T baisse, les hausses sont refusées et le coût descend puis se fige. Avec α = 0,8, il se fige trop tôt, à 220 ; les deux autres courbes finissent à 214.
+
+**Analyse.** Accepter parfois une solution plus mauvaise permet de sortir d'un optimum local, ce que la descente de la Question 15 ne sait pas faire. Pour ΔE = 5, la probabilité e^(−5/T) vaut :
+
+- T = 100 : 0,951, on accepte presque toujours ;
+- T = 10 : 0,607, on accepte un peu plus d'une fois sur deux ;
+- T = 1 : 0,0067, on refuse presque toujours.
+
+Le recuit explore donc d'abord librement, puis se comporte de plus en plus comme une descente.
 
 ### Question 17 : L'algorithme génétique (6 pts)
 
-- Résultats (tableau ou figure dans `journal/figures/`) :
-- Valeurs de contrôle vérifiées :
-- Analyse :
+<!-- tableaux partie3 17 -->
+
+| p_mut | Meilleur coût | Atteint à la génération | Diversité au départ | Diversité à la fin | Diversité moyenne |
+| --- | --- | --- | --- | --- | --- |
+| 0,01 | 214 | 10 | 60 | 2 | 3,9 |
+| 0,1 | 218 | 14 | 60 | 8 | 9,2 |
+| 0,3 | 214 | 19 | 60 | 16 | 21,3 |
+| 0,8 | 218 | 28 | 60 | 60 | 57,5 |
+
+![q17_genetique.png](figures/q17_genetique.png)
+
+Rôle de l'élitisme avec p_mut = 0,8 (moyenne sur 10 graines, G à G+9) :
+
+| Élite | Meilleur coût de la dernière génération | Meilleur coût rencontré | Générations où le meilleur coût remonte |
+| --- | --- | --- | --- |
+| 2 | 219,3 | 219,3 | 0 |
+| 0 | 251,4 | 217,3 | 128,3 |
+
+<!-- fin des tableaux -->
+
+**Quand la diversité s'effondre.** Avec p_mut = 0,01, on passe de 60 tournées distinctes à une ou deux en une quinzaine de générations. La population n'est plus faite que de copies. Croiser deux parents identiques redonne le même enfant : seule la mutation, très rare ici, peut encore créer du nouveau. L'algorithme est bloqué là où il se trouve, bon ou mauvais : c'est la convergence prématurée.
+
+Avec la graine G, il a eu de la chance : p_mut = 0,01 atteint 214 dès la génération 10. Mais une seule graine ne prouve rien. Sur 10 graines, l'écart moyen est de 3 % à 12 points et de 44 % à 30 points, le plus mauvais des quatre réglages (tableaux de la Question 18).
+
+**Avec p_mut = 0,8.** Presque chaque enfant est modifié au hasard, donc il garde mal ce que ses parents avaient de bon. La diversité reste autour de 58 sur 60. L'algorithme se rapproche d'une recherche aléatoire : il explore beaucoup mais affine peu.
+
+**Rôle de l'élitisme dans ce cas.** Les deux meilleurs passent tels quels à la génération suivante : ils sont la mémoire de l'algorithme. Sans eux, le meilleur coût remonte environ 128 fois en 300 générations, et la dernière population ne vaut que 251,4 en moyenne, contre 219,3 avec élite. Notre fonction garde à part la meilleure tournée rencontrée : le résultat renvoyé n'est donc pas perdu sans élite (217,3 en moyenne). L'élitisme empêche surtout la population de reculer.
 
 ### Question 18 : Comparaison finale sur deux instances (5 pts)
 
-- Résultats (tableau ou figure dans `journal/figures/`) :
-- Valeurs de contrôle vérifiées :
-- Analyse :
+<!-- tableaux partie3 18 -->
+
+Les temps dépendent de la machine ; les écarts sont reproductibles.
+
+**Instance de 12 points**
+
+Référence : optimum de Held-Karp, coût 214.
+
+Choix des configurations (écart moyen en % sur les 10 graines) :
+
+| Configuration | Écart moyen (%) |
+| --- | --- |
+| Échange, α = 0,8 | 5,79 |
+| Échange, α = 0,95 | 3,69 |
+| Échange, α = 0,995 | 0,56 |
+| 2-opt, α = 0,8 | 2,43 |
+| 2-opt, α = 0,95 | 0 |
+| 2-opt, α = 0,995 | 0 |
+| p_mut = 0,01 | 2,99 |
+| p_mut = 0,1 | 2,8 |
+| p_mut = 0,3 | 2,85 |
+| p_mut = 0,8 | 2,48 |
+
+| Méthode | Écart moyen (%) | Meilleur écart (%) | Pire écart (%) | Temps moyen (ms) |
+| --- | --- | --- | --- | --- |
+| Plus proche voisin | 11,21 | 11,21 | 11,21 | 0,01 |
+| Descente 2-opt (départ aléatoire) | 0,65 | 0 | 2,8 | 0,37 |
+| Recuit simulé (2-opt, α = 0,95) | 0 | 0 | 0 | 7,12 |
+| Algorithme génétique (p_mut = 0,8) | 2,48 | 1,87 | 7,94 | 205,34 |
+| Held-Karp | 0 | 0 | 0 | 30,59 |
+
+**Instance de 30 points**
+
+Référence : meilleure tournée connue (toutes méthodes et configurations), coût 257.
+
+Choix des configurations (écart moyen en % sur les 10 graines) :
+
+| Configuration | Écart moyen (%) |
+| --- | --- |
+| Échange, α = 0,8 | 25,29 |
+| Échange, α = 0,95 | 25,02 |
+| Échange, α = 0,995 | 15,95 |
+| 2-opt, α = 0,8 | 24,75 |
+| 2-opt, α = 0,95 | 9,84 |
+| 2-opt, α = 0,995 | 1,87 |
+| p_mut = 0,01 | 44,28 |
+| p_mut = 0,1 | 19,81 |
+| p_mut = 0,3 | 24,05 |
+| p_mut = 0,8 | 21,83 |
+
+| Méthode | Écart moyen (%) | Meilleur écart (%) | Pire écart (%) | Temps moyen (ms) |
+| --- | --- | --- | --- | --- |
+| Plus proche voisin | 25,29 | 25,29 | 25,29 | 0,05 |
+| Descente 2-opt (départ aléatoire) | 6,3 | 0 | 11,67 | 16,67 |
+| Recuit simulé (2-opt, α = 0,995) | 1,87 | 0 | 4,67 | 95,56 |
+| Algorithme génétique (p_mut = 0,1) | 19,81 | 4,28 | 33,46 | 177,77 |
+
+**Essai à 60 zones, pour l'analyse (10 lancements par méthode, graines G à G+9)**
+
+Matrice 61 × 61 : 1,9 s, à calculer une seule fois.
+
+| Méthode | Coût moyen | Meilleur coût | Pire coût | Temps des 10 lancements (s) |
+| --- | --- | --- | --- | --- |
+| Plus proche voisin | 414 | 414 | 414 | 0 |
+| Descente 2-opt (départ aléatoire) | 346,5 | 331 | 365 | 2,84 |
+| Recuit simulé (2-opt, α = 0,995) | 345,7 | 340 | 354 | 1,18 |
+| Recuit simulé (2-opt, α = 0,999) | 331,5 | 325 | 338 | 5,38 |
+| Algorithme génétique (p_mut = 0,1) | 584,2 | 514 | 729 | 2,6 |
+
+<!-- fin des tableaux -->
+
+**Quelle méthode pour 60 zones en moins de 10 secondes ?** Nous choisissons le **recuit simulé avec le 2-opt et un refroidissement lent**, lancé plusieurs fois en gardant la meilleure tournée. Nous l'avons essayé avec le quai et 60 zones : 10 lancements avec α = 0,999 prennent un peu plus de 5 secondes, plus environ 2 secondes pour la matrice. Le coût moyen est de 331,5 et le meilleur de 325, contre 346,5 et 331 pour la descente 2-opt. Held-Karp est impossible (Question 14), le plus proche voisin est immédiat mais bien plus cher (414), et l'algorithme génétique, avec les réglages du sujet, est le plus mauvais (584,2 en moyenne). Si le temps manquait, la descente 2-opt relancée depuis plusieurs départs serait un bon second choix.
+
+**Les classements sont-ils les mêmes ?** Oui, l'ordre des quatre méthodes approchées est le même : recuit, descente 2-opt, algorithme génétique, plus proche voisin. Mais les écarts changent beaucoup : l'algorithme génétique passe de 2,48 % à 19,81 %, la descente de 0,65 % à 6,3 %, et le recuit de 0 % à 1,87 %. La meilleure configuration change aussi : à 30 points, il faut refroidir plus lentement (α = 0,995).
+
+**Pourquoi une instance plus grande départage-t-elle mieux ?** Avec 12 points, il y a 11! ≈ 4 × 10⁷ tournées et peu d'optimums locaux : presque toutes les méthodes tombent sur l'optimum ou tout près. Avec 30 points, il y a 29! ≈ 9 × 10³⁰ tournées et beaucoup plus d'optimums locaux où se bloquer. Seules les méthodes qui savent en sortir restent proches de la référence.
+
+**Limite :** à 30 points, la référence (257) est la meilleure tournée connue, pas un optimum prouvé. Les vrais écarts peuvent être un peu plus grands.
 
 ## Partie 4 — Le rayonnage (22 pts)
 
