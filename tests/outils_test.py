@@ -19,15 +19,15 @@ class MiniEntrepot:
 
     def __init__(self, couts):
         self.couts = couts
-        self.P = len(couts)
-        self.Q = len(couts[0])
+        self.lignes = len(couts)
+        self.colonnes = len(couts[0])
 
     def voisins(self, case):
         l, c = case
         resultat = []
         for dl, dc in ((-1, 0), (1, 0), (0, 1), (0, -1)):  # nord, sud, est, ouest
             nl, nc = l + dl, c + dc
-            if 0 <= nl < self.P and 0 <= nc < self.Q:
+            if 0 <= nl < self.lignes and 0 <= nc < self.colonnes:
                 resultat.append((nl, nc))
         return resultat
 
