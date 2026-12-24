@@ -62,8 +62,8 @@ def instance_30(entrepot):
     M30 = matrice_couts(entrepot, points).
     """
     libres = [(l, c)
-              for l in range(entrepot.P)             # ligne par ligne...
-              for c in range(entrepot.Q)             # ...puis colonne par colonne
+              for l in range(entrepot.lignes)        # ligne par ligne...
+              for c in range(entrepot.colonnes)      # ...puis colonne par colonne
               if (l, c) not in config.POINTS]
     rng = random.Random(config.graine())             # jamais random.seed()
     points = list(config.POINTS) + rng.sample(libres, 18)
