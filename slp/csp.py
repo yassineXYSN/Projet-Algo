@@ -15,6 +15,7 @@ Les tableaux du journal sont produits par experiences/partie4.py.
 """
 import time
 
+from slp import trace
 from slp.structures import File   # file d'arcs à traiter dans AC-3
 
 VARIABLES = ["FR", "UR", "CH", "LO", "FG", "EL", "VR"]   # ordre imposé par la Question 20
@@ -252,8 +253,10 @@ def backtracking(csp, mrv=False, fc=False, toutes=False):
 
             a_une_valeur = True
             affectation[var] = val                 # on place la palette
+            trace.emit("assign", var=var, val=val, depth=len(affectation))
             stop = rec(affectation, nouveaux)      # on passe à la suivante
             del affectation[var]                   # RETOUR ARRIÈRE : on défait le placement
+            trace.emit("unassign", var=var, val=val)
             if stop:
                 return True
 
