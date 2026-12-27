@@ -44,6 +44,16 @@ button:disabled:hover { background: none; }
 
 #screens { position: absolute; top: 16px; left: 16px; box-shadow: 0 10px 28px rgb(3 14 11 / .38); }
 
+#story { position: absolute; top: 16px; right: 16px; width: min(330px, 100% - 340px); z-index: 2; }
+#story .count { margin: 0; font-size: .87rem; color: var(--soft); }
+#story h2 { margin: 2px 0 6px; font-size: 1.2rem; }
+#story .text { margin: 0 0 10px; line-height: 1.45; text-wrap: pretty; }
+#story .row { display: flex; gap: 6px; }
+#story button { padding: 0 10px; }
+#story-next { flex: 1; background: var(--amber); border-color: var(--amber); color: var(--plate); }
+#story-next:hover { background: #ffb84d; border-color: #ffb84d; }
+#story-next:disabled { opacity: .45; }
+
 /* The two views of the live robot. */
 .pane { position: absolute; }
 .surface { position: absolute; inset: 0; cursor: grab; }

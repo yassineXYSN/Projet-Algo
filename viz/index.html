@@ -36,7 +36,18 @@
       <nav id="screens" class="segments" aria-label="Screen">
         <button data-screen="live">Live robots</button>
         <button data-screen="replay">Algorithms</button>
+        <button id="fullday" title="Play the whole working day, step by step">Full day</button>
       </nav>
+      <div id="story" class="panel replay-only" role="group" aria-label="Full day" hidden>
+        <p class="count"></p>
+        <h2></h2>
+        <p class="text" aria-live="polite"></p>
+        <div class="row">
+          <button id="story-back" title="Previous step (Page Up, P)">Previous</button>
+          <button id="story-next" title="Next step (Page Down, N)">Next step</button>
+          <button id="story-exit">Exit</button>
+        </div>
+      </div>
       <div id="dock">
         <div class="captions">
           <div id="legend"></div>

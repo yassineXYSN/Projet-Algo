@@ -8,6 +8,7 @@ import { buildHall } from "./hall";
 import { Hud, type Pane } from "./hud";
 import { Live } from "./live";
 import { Post } from "./post";
+import { chapters } from "./story";
 import { loops } from "./routes";
 import { FONT } from "./textures";
 import { compile, still, type Timeline } from "./timeline";
@@ -70,6 +71,47 @@ async function start() {
   let intro = maze && !calm ? compile(data, maze) : null;
   let panes: Pane[] = [];
 
+  // "Full day": one chapter at a time, stopped at its end until "Next step".
+  const day = chapters(data, runs);
+  let chapter = -1; // -1: not playing the day
+  let limit: [number, number] = [0, 0];
+  const card = document.getElementById("story")!;
+  const leave = () => {
+    chapter = -1;
+    card.hidden = true;
+  };
+  const tell = (i: number) => {
+    if (i < 0 || i >= day.length) return;
+    if (screen !== "replay") show("replay");
+    const next = day[i];
+    chapter = i;
+    choices = [{ run: next.run, variant: next.variant }];
+    refresh();
+    resize();
+    rewind();
+    limit = next.window(timelines[0]);
+    t = limit[0];
+    card.hidden = false;
+    card.querySelector(".count")!.textContent = `Step ${i + 1} of ${day.length}`;
+    card.querySelector("h2")!.textContent = next.title;
+    card.querySelector(".text")!.textContent = next.caption;
+    (document.getElementById("story-back") as HTMLButtonElement).disabled = i === 0;
+    (document.getElementById("story-next") as HTMLButtonElement).disabled = i === day.length - 1;
+    setCamera(cameras.mode, true);
+  };
+  document.getElementById("fullday")!.onclick = () => tell(0);
+  document.getElementById("story-back")!.onclick = () => tell(chapter - 1);
+  document.getElementById("story-next")!.onclick = () => tell(chapter + 1);
+  document.getElementById("story-exit")!.onclick = leave;
+  addEventListener("keydown", (e) => {
+    if (chapter < 0 || e.ctrlKey || e.metaKey || e.altKey) return;
+    const key = e.key.toLowerCase();
+    if (key === "pagedown" || key === "n") tell(chapter + 1);
+    else if (key === "pageup" || key === "p") tell(chapter - 1);
+    else return;
+    e.preventDefault();
+  });
+
   const resize = () => {
     const [ratio, samples] = quality[level];
     renderer.setPixelRatio(ratio);
@@ -117,11 +159,12 @@ async function start() {
   };
 
   const show = (next: typeof screen) => {
+    leave();
     screen = next;
     const isLive = next === "live";
     const root = document.getElementById("ui")!;
     root.dataset.screen = next;
-    for (const b of document.querySelectorAll<HTMLElement>("#screens button")) b.setAttribute("aria-pressed", String(b.dataset.screen === next));
+    for (const b of document.querySelectorAll<HTMLElement>("#screens button[data-screen]")) b.setAttribute("aria-pressed", String(b.dataset.screen === next));
     hud.active = isLive;
     ui.active = !isLive;
     live.group.visible = isLive;
@@ -170,13 +213,14 @@ async function start() {
 
   const ui = new Ui(data, runs, {
     choose(i, choice) {
+      leave();
       const trip = /^T\d$/.test(choice.variant); // both sides race on the same trip
       choices = choices.map((c, j) => (j === i ? choice : trip ? { ...c, variant: choice.variant } : c));
       refresh();
       rewind();
     },
     toggle() {
-      if (screen === "replay" && !playing && t >= duration) t = 0;
+      if (screen === "replay" && !playing && t >= (chapter < 0 ? duration : limit[1])) t = chapter < 0 ? 0 : limit[0];
       playing = !playing;
     },
     step(direction) {
@@ -202,6 +246,7 @@ async function start() {
         resize();
         return setCamera(cameras.mode);
       }
+      leave();
       if (choices.length > 1) choices = [choices[0]];
       else {
         // Pick a partner of the same kind: BFS with A* when both exist, else the next one in the list.
@@ -244,7 +289,7 @@ async function start() {
       if (cameras.mode !== "cinematic") setCamera(cameras.mode, true);
     },
   });
-  for (const b of document.querySelectorAll<HTMLElement>("#screens button"))
+  for (const b of document.querySelectorAll<HTMLElement>("#screens button[data-screen]"))
     b.onclick = () => b.dataset.screen !== screen && show(b.dataset.screen as typeof screen);
 
   // Lower the quality if the machine can't hold 60 fps. It never goes back up, to avoid flicker.
@@ -302,8 +347,9 @@ async function start() {
       ui.playing(playing);
     } else {
       if (playing) {
-        t = Math.min(duration, t + dt * speed);
-        if (t >= duration) playing = false;
+        const end = chapter < 0 ? duration : limit[1];
+        t = Math.min(end, t + dt * speed);
+        if (t >= end) playing = false;
       }
       views = choices.map((_, i) => side(i));
       views.forEach((view) => view.seek(t, pulse));
