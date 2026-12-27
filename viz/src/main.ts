@@ -46,7 +46,7 @@ async function start() {
   };
 
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let choices: Choice[] = [{ run: runs.runs[0].id, trip: "T1" }];
+  let choices: Choice[] = [{ run: runs.runs[0].id, variant: "T1" }];
   let timelines: Timeline[] = [];
   let duration = 1;
   let t = 0;
@@ -147,7 +147,7 @@ async function start() {
   };
 
   const refresh = () => {
-    timelines = choices.map((c) => compile(data, runs.runs.find((r) => r.id === c.run)!, c.trip));
+    timelines = choices.map((c) => compile(data, runs.runs.find((r) => r.id === c.run)!, c.variant));
     duration = Math.max(...timelines.map((tl) => tl.duration));
     timelines.forEach((tl, i) => side(i).setRun(tl));
     ui.layout(choices, timelines, duration);
@@ -170,7 +170,8 @@ async function start() {
 
   const ui = new Ui(data, runs, {
     choose(i, choice) {
-      choices = choices.map((c, j) => (j === i ? choice : { ...c, trip: choice.trip })); // both sides race on the same trip
+      const trip = /^T\d$/.test(choice.variant); // both sides race on the same trip
+      choices = choices.map((c, j) => (j === i ? choice : trip ? { ...c, variant: choice.variant } : c));
       refresh();
       rewind();
     },
@@ -207,7 +208,7 @@ async function start() {
         const current = runs.runs.find((r) => r.id === choices[0].run)!;
         const peers = runs.runs.filter((r) => r.family === current.family && r.id !== current.id);
         const other = peers.find((r) => r.id === "a_star" || r.id === "held_karp") ?? peers[0] ?? runs.runs.find((r) => r.id !== current.id) ?? current;
-        choices = [choices[0], { run: other.id, trip: choices[0].trip }];
+        choices = [choices[0], { run: other.id, variant: choices[0].variant }];
       }
       refresh();
       resize();

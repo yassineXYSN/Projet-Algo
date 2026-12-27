@@ -1,10 +1,11 @@
 // Turns a recorded run into a timeline. Everything on screen is a function of (timeline, t),
 // so play, step, scrub and compare are the same operation: pick a t.
-import type { Cell, CspRun, MazeRun, Run, SceneData, TourRun, Trip } from "./data";
+import { csp, type ShelfPlay } from "./csp";
+import type { Cell, MazeRun, Run, SceneData, TourRun, Trip } from "./data";
 
 export const NEVER = 1e9;
-const LEAD = 0.5; // s before the first step
-const TAIL = 0.8; // s after the last one
+export const LEAD = 0.5; // s before the first step
+export const TAIL = 0.8; // s after the last one
 const CELL_RATE = 30; // cells expanded per second, the same for every search so a race is fair
 const MAZE_RATE = 70;
 const OPEN_RATE = 20;
@@ -49,6 +50,9 @@ export interface Timeline {
   frames: { at: number; tour: number[]; cost: number }[];
   focusCells: { at: number; cell: Cell }[]; // where the action is, for the cinematic camera
   stats(t: number): Stat[];
+  variant?: string; // which recording of the run is playing (CSP search, settings of a tour)
+  shelf?: ShelfPlay; // Part 4
+  caption?(t: number): string; // what is happening at t, in words
 }
 
 export const wallKey = (a: Cell, b: Cell) =>
@@ -66,15 +70,15 @@ export function lastAt(times: ArrayLike<number>, t: number): number {
   return lo - 1;
 }
 
-const n = (v: number) => v.toLocaleString("en-US");
-const ms = (v: number): Stat => ({
+export const n = (v: number) => v.toLocaleString("en-US");
+export const ms = (v: number): Stat => ({
   label: "Compute time",
   value: v >= 100 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v.toFixed(3),
   of: "ms",
   final: v,
 });
 
-function blank(scene: SceneData, run: Timeline["run"]): Timeline {
+export function blank(scene: SceneData, run: Timeline["run"]): Timeline {
   const cells = scene.rows * scene.cols;
   return {
     run,
@@ -298,32 +302,13 @@ function tour(scene: SceneData, run: TourRun): Timeline {
   return tl;
 }
 
-function csp(scene: SceneData, run: CspRun): Timeline {
-  const tl = blank(scene, run);
-  tl.phases.push({ name: "Placing pallets", at: LEAD });
-  run.steps.forEach((_, i) => tl.marks.push(LEAD + i * 0.8));
-  tl.duration = LEAD + run.steps.length * 0.8 + TAIL;
-  tl.stats = (t) => {
-    const played = run.steps.slice(0, Math.max(0, lastAt(tl.marks, t)));
-    const on = new Set<string>();
-    for (const [op, name] of played) op === "assign" ? on.add(name) : on.delete(name);
-    const all = new Set(run.steps.map(([, name]) => name)).size;
-    return [
-      { label: "Pallets placed", value: n(on.size), of: `/ ${all}` },
-      { label: "Nodes explored", value: n(run.nodes), final: run.nodes },
-      { label: "Backtracks", value: n(run.backtracks), final: run.backtracks },
-      ms(run.ms),
-    ];
-  };
-  return tl;
-}
-
-export function compile(scene: SceneData, run: Run, trip = "T1"): Timeline {
+/** variant: the trip of a search (T1, T2) or the recording of a CSP run; an unknown one means the first. */
+export function compile(scene: SceneData, run: Run, variant = "T1"): Timeline {
   const tl =
     run.family === "maze" ? maze(scene, run)
-    : run.family === "search" ? search(scene, run, run.trips[trip])
+    : run.family === "search" ? search(scene, run, run.trips[variant] ?? run.trips.T1)
     : run.family === "tour" ? tour(scene, run)
-    : csp(scene, run);
+    : csp(scene, run, variant);
   tl.marks.push(tl.duration);
   return tl;
 }

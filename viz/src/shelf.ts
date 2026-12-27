@@ -1,18 +1,18 @@
 // Part 4: the numbered shelf. Crates wait in front, fly to their slot when the solver assigns
 // them and come back when it backtracks.
 import * as THREE from "three";
-import type { CspRun } from "./data";
 import { box, merge, painted } from "./models";
 import { C } from "./palette";
-import type { Timeline } from "./timeline";
+import { lastAt, type Timeline } from "./timeline";
 import { boxTexture, signTexture } from "./textures";
 
 const BAY = 2.1;
-const FLIGHT = 0.6;
 
 export class Shelf {
   readonly group = new THREE.Group();
-  private crates = new Map<string, { mesh: THREE.Group; home: THREE.Vector3; moves: { at: number; to: THREE.Vector3 }[] }>();
+  private crates = new Map<string, { mesh: THREE.Group; home: THREE.Vector3; moves: { at: number; to: THREE.Vector3; flight: number }[] }>();
+  private refused = new THREE.Mesh(new THREE.BoxGeometry(BAY * 0.86, 1.6, 1.3), new THREE.MeshBasicMaterial({ color: 0xff4a2b, transparent: true, opacity: 0.4, depthWrite: false }));
+  private rejects: { at: number; until: number; place: number }[] = [];
   private slots: THREE.Vector3[];
   private map = boxTexture();
 
@@ -31,6 +31,8 @@ export class Shelf {
     rack.castShadow = rack.receiveShadow = true;
     this.group.add(rack);
     for (let i = 0; i < slots; i++) this.sign(String(i + 1), "", "#d9f26b", 0.62, new THREE.Vector3(x(i), 2.95, -0.8), this.group);
+    this.refused.visible = false;
+    this.group.add(this.refused);
   }
 
   private sign(number: string, name: string, accent: string, size: number, at: THREE.Vector3, parent: THREE.Object3D) {
@@ -44,10 +46,10 @@ export class Shelf {
   setRun(tl: Timeline) {
     for (const { mesh } of this.crates.values()) this.group.remove(mesh);
     this.crates.clear();
-    const run = tl.run as CspRun;
-    const names = [...new Set(run.steps.map(([, name]) => name))];
-    names.forEach((name, i) => {
-      const home = new THREE.Vector3((i - (names.length - 1) / 2) * 2, 0, 2.6);
+    const { variables, moves, rejects } = tl.shelf!;
+    this.rejects = rejects;
+    variables.forEach((name, i) => {
+      const home = new THREE.Vector3((i - (variables.length - 1) / 2) * 2, 0, 2.6);
       const mesh = new THREE.Group();
       const crate = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1, 1.05).translate(0, 0.62, 0),
         new THREE.MeshStandardMaterial({ map: this.map, color: C.kraft[i % C.kraft.length], roughness: 0.85 }));
@@ -58,13 +60,16 @@ export class Shelf {
       this.group.add(mesh);
       this.crates.set(name, { mesh, home, moves: [] });
     });
-    run.steps.forEach(([op, name, slot], i) => {
-      const crate = this.crates.get(name)!;
-      crate.moves.push({ at: tl.marks[i + 1], to: op === "assign" ? this.slots[slot - 1] : crate.home });
-    });
+    for (const { at, pallet, to, flight } of moves) {
+      const crate = this.crates.get(pallet)!;
+      crate.moves.push({ at, to: to ? this.slots[to - 1] : crate.home, flight });
+    }
   }
 
   seek(t: number) {
+    const reject = this.rejects[lastAt(this.rejects.map((r) => r.at), t)];
+    this.refused.visible = !!reject && t < reject.until;
+    if (this.refused.visible) this.refused.position.copy(this.slots[reject.place - 1]).setY(1.25);
     for (const { mesh, home, moves } of this.crates.values()) {
       let from = home;
       let to = home;
@@ -73,7 +78,7 @@ export class Shelf {
         if (move.at > t) break;
         from = to;
         to = move.to;
-        k = Math.min(1, (t - move.at) / FLIGHT);
+        k = Math.min(1, (t - move.at) / move.flight);
       }
       const e = k * k * (3 - 2 * k);
       mesh.position.lerpVectors(from, to, e);

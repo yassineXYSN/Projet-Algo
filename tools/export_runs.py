@@ -15,8 +15,9 @@ import time
 from unittest import mock
 
 from export_scene import construire, ecrire, scene  # ajoute aussi la racine à sys.path
+import export_csp
 
-from slp import (config, csp, entrepot, recherche_aveugle, recherche_informee, trace,
+from slp import (config, entrepot, recherche_aveugle, recherche_informee, trace,
                  tsp_base, tsp_exact, tsp_genetique, tsp_local)
 
 TRAJETS = {"T1": config.T1, "T2": config.T2}  # Question 11
@@ -255,20 +256,6 @@ def enregistrer_tournee(f, distances):
                      for i, j in boucle]}
 
 
-# ----- Partie 4 : rayonnage ------------------------------------------------------
-
-
-def enregistrer_csp(options):
-    (solution, stats), ms = chronometrer(lambda: csp.backtracking(csp.rayonnage(), **options))
-    with trace.enregistrer() as evenements:
-        csp.backtracking(csp.rayonnage(), **options)
-    etapes = [[ev["ev"], ev["var"], ev["val"]] for ev in evenements if ev["ev"] in ("assign", "unassign")]
-    if not etapes:  # la Partie 4 n'émet pas d'événements : on montre seulement la solution
-        etapes = [["assign", var, val] for var, val in (solution or {}).items()]
-    return {"steps": etapes, "solution": solution, "nodes": stats["noeuds"],
-            "backtracks": stats["retours"], "slots": len(csp.EMPLACEMENTS), "ms": ms}
-
-
 # ----- Assemblage ----------------------------------------------------------------
 
 
@@ -310,9 +297,8 @@ def exporter(monde):
     for cle, nom, f in TOURNEES:
         ajouter(cle, nom, 3, "tour", lambda f=f: tournee(f))
 
-    for cle, nom, options in (("csp", "Shelf CSP, backtracking", {}),
-                              ("csp_mrv_fc", "Shelf CSP, MRV + forward checking", {"mrv": True, "fc": True})):
-        ajouter(cle, nom, 4, "csp", lambda options=options: enregistrer_csp(options))
+    for cle, nom, options in export_csp.RECHERCHES:
+        ajouter(cle, nom, 4, "csp", lambda options=options: export_csp.enregistrer_csp(options))
 
     return {"G": config.graine(), "provisionalLegs": getattr(distances, "provisoire", False),
             "runs": runs, "unavailable": absents}

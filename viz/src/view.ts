@@ -281,12 +281,12 @@ export class View {
     this.sunk = "";
     this.arcFrame = -2;
     const { data } = this;
-    const isCsp = tl.run.family === "csp";
+    const isCsp = !!tl.shelf;
     const isMaze = tl.run.family === "maze";
     this.warehouse.visible = !isCsp;
-    if (tl.run.family === "csp") {
+    if (isCsp) {
       if (!this.shelf) {
-        this.shelf = new Shelf(tl.run.slots, new THREE.Vector3(data.cols / 2, 0, data.rows / 2));
+        this.shelf = new Shelf(tl.shelf!.slots, new THREE.Vector3(data.cols / 2, 0, data.rows / 2));
         this.group.add(this.shelf.group);
       }
       this.shelf.setRun(tl);
@@ -415,7 +415,7 @@ export class View {
 
   seek(t: number, clock: number) {
     const tl = this.timeline;
-    if (tl.run.family === "csp") return this.shelf!.seek(t);
+    if (tl.shelf) return this.shelf!.seek(t);
     this.sinkWalls(t);
     this.drawArcs(t);
 

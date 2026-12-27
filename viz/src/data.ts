@@ -57,14 +57,33 @@ export interface TourRun extends Base {
   countLabel?: string;
 }
 
-export interface CspRun extends Base {
-  family: "csp";
-  steps: ["assign" | "unassign", string, number][];
+/** ["assign" | "unassign", pallet, place] or ["reject", pallet, place, other pallet, its place, rule]. */
+export type CspStep =
+  | ["assign" | "unassign", string, number]
+  | ["reject", string, number, string, number, number];
+
+export interface CspSearch {
+  label: string;
+  steps: CspStep[];
   solution: Record<string, number> | null;
   nodes: number;
   backtracks: number;
-  slots: number;
+  solutions: number;
   ms: number;
+}
+
+/** What describes the shelf problem before any search. */
+export interface Problem {
+  slots: number;
+  variables: string[];
+  domains: Record<string, number[]>; // after the one-pallet rules
+  rules: Record<string, string>;
+  unary: Record<string, number>; // pallet -> rule that limits its places
+}
+
+export interface CspRun extends Base, Problem {
+  family: "csp";
+  variants: Record<string, CspSearch>;
 }
 
 export type Run = MazeRun | SearchRun | TourRun | CspRun;

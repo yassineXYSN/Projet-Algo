@@ -5,7 +5,7 @@ import { lastAt, type Stat, type Timeline } from "./timeline";
 
 export interface Choice {
   run: string;
-  trip: string;
+  variant: string; // trip of a search, or which recording of a run
 }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -75,25 +75,24 @@ export class Ui {
       element.innerHTML = `
         <div class="panel">
           <select id="run${side}" aria-label="Algorithm">${this.options(choice.run)}</select>
-          ${run.family === "search" ? `<div class="segments trips" role="group" aria-label="Trip"></div>` : ""}
+          ${variants(run).length ? `<div class="segments trips" role="group" aria-label="${run.family === "search" ? "Trip" : "Recording"}"></div>` : ""}
           <p class="phase"></p>
           <dl class="stats"></dl>
           ${tl.frames.length > 1 ? `<svg class="curve" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Tour cost at each try"><path/><path class="done"/></svg>` : ""}
+          <p class="caption" aria-live="polite"></p>
           <p class="note"></p>
         </div>`;
       const select = element.querySelector("select")!;
       select.onchange = () => this.on.choose(side, { ...choice, run: select.value });
-      if (run.family === "search") {
-        const trips = element.querySelector(".trips")!;
-        for (const [name, trip] of Object.entries(run.trips)) {
-          const button = document.createElement("button");
-          button.id = `trip${side}${name}`;
-          button.textContent = `${name}: ${trip.from} to ${trip.to}`;
-          button.title = `${this.scene.points[trip.from].name} to ${this.scene.points[trip.to].name}`;
-          button.setAttribute("aria-pressed", String(name === choice.trip));
-          button.onclick = () => this.on.choose(side, { ...choice, trip: name });
-          trips.append(button);
-        }
+      const playing = tl.variant ?? (run.family === "search" && !(choice.variant in run.trips) ? "T1" : choice.variant);
+      for (const { key, label, title } of variants(run, this.scene)) {
+        const button = document.createElement("button");
+        button.id = `variant${side}${key}`;
+        button.textContent = label;
+        button.title = title;
+        button.setAttribute("aria-pressed", String(key === playing));
+        button.onclick = () => this.on.choose(side, { ...choice, variant: key });
+        element.querySelector(".trips")!.append(button);
       }
       element.querySelector(".note")!.textContent = this.note(tl);
       if (tl.frames.length > 1) element.querySelector(".curve path")!.setAttribute("d", curve(tl, tl.frames.length));
@@ -173,6 +172,7 @@ export class Ui {
       const current = tl.phases[Math.max(0, lastAt(tl.phases.map((p) => p.at), t))];
       write(phase, over ? "Finished" : t === 0 ? "Ready" : current.name);
       phase.classList.toggle("over", over);
+      write(panel.querySelector(".caption")!, tl.caption?.(t) ?? "");
 
       const list = panel.querySelector(".stats")!;
       const rows = stats[side];
@@ -193,6 +193,17 @@ export class Ui {
   camera(mode: Mode) {
     for (const b of $("cameras").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
   }
+}
+
+function variants(run: Timeline["run"], scene?: SceneData) {
+  if (run.family === "search")
+    return Object.entries(run.trips).map(([key, trip]) => ({
+      key,
+      label: `${key}: ${trip.from} to ${trip.to}`,
+      title: scene ? `${scene.points[trip.from].name} to ${scene.points[trip.to].name}` : "",
+    }));
+  if (run.family === "csp") return Object.entries(run.variants).map(([key, v]) => ({ key, label: v.label, title: "" }));
+  return [];
 }
 
 export function write(element: Element, text: string) {

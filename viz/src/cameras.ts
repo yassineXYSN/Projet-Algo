@@ -51,7 +51,7 @@ export class Cameras {
       camera.updateMatrixWorld();
       if (corners.every((corner) => {
         const p = corner.clone().project(camera);
-        return p.x > (this.frame === "list" ? -0.42 : beside ? -0.56 : -0.97) && p.x < 0.97 && p.y < { panel: 0.93, split: 0.5, fleet: 0.24, list: 0.84, bare: 0.84 }[this.frame] && p.y > -0.7;
+        return p.x > (this.frame === "list" || (this.shelf && this.frame === "panel") ? -0.4 : beside ? -0.56 : -0.97) && p.x < 0.97 && p.y < { panel: 0.93, split: 0.5, fleet: 0.24, list: 0.84, bare: 0.84 }[this.frame] && p.y > -0.7;
       })) break;
     }
     return { look, at };
