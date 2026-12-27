@@ -45,16 +45,28 @@ export interface SearchRun extends Base {
   trips: Record<string, Trip>;
 }
 
-export interface TourRun extends Base {
-  family: "tour";
+/** One recorded tour: what one method found with one setting. */
+export interface TourData {
   tour: number[];
   cost: number;
   ms: number;
-  provisional: boolean;
-  evolution: { tour: number[]; cost: number }[];
+  evolution: { tour: number[]; cost: number; value?: number }[]; // value: temperature or diversity
   legs: { path: Cell[]; cost: number }[];
   count?: number;
   countLabel?: string;
+  seeds?: { cost: number; gap: number; best: number; worst: number }; // over the 10 seeds of the journal, gaps in %
+}
+
+export interface TourRun extends Base, TourData {
+  family: "tour";
+  provisional: boolean;
+  reference: number; // optimum for 12 points, best known tour for 30
+  pickers?: { label: string; options: [string, string][] }[];
+  variants?: Record<string, TourData>; // key: the picked options joined with "|"
+  chosen?: string; // the setting with the lowest average cost
+  series?: "Temperature" | "Diversity";
+  instance?: 30;
+  points?: Cell[]; // 30-point instance only: the 12 points of interest, then 18 cells
 }
 
 /** ["assign" | "unassign", pallet, place] or ["reject", pallet, place, other pallet, its place, rule]. */
@@ -101,6 +113,7 @@ export type Run = MazeRun | SearchRun | TourRun | CspRun | Ac3Run;
 export interface RunsData {
   G: number;
   provisionalLegs: boolean;
+  matrix: number[][] | null; // Question 12: cost between the 12 points
   runs: Run[];
   unavailable: { id: string; label: string; part: number; status: string }[];
 }

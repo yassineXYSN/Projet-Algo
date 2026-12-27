@@ -62,6 +62,18 @@ button:disabled:hover { background: none; }
 .places td.gone { background: none; color: #ff7a5c; text-decoration: line-through; }
 .places td.now { background: #ff4a2b; color: var(--plate); font-weight: 700; }
 .split .places { grid-column: 1 / -1; }
+.picker { grid-auto-columns: 1fr; margin-top: 8px; }
+.picker button { padding: 0 2px; font-size: .82rem; white-space: nowrap; }
+.side .panel .stats.dense { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; }
+.side .panel .stats.dense div { display: block; padding: 3px 0; min-width: 0; }
+.side .panel .stats.dense dt { font-size: .8rem; white-space: nowrap; }
+.side .panel .stats.dense dd { font-size: 1.15rem; }
+.split.split .panel .stats.dense { grid-column: 1 / -1; grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); }
+figure { margin: 8px 0 0; }
+figcaption { font-size: .8rem; color: var(--soft); }
+figure .curve { margin-top: 2px; height: 34px; }
+.split figure, .split .picker { grid-column: 1 / -1; margin: 0; }
+#sheet td.marked { color: var(--amber); font-weight: 700; }
 .open { width: 100%; margin-top: 10px; }
 .split .open { grid-column: 1 / -1; margin: 0; }
 #sheet { max-width: min(960px, calc(100% - 24px)); max-height: calc(100% - 24px); background: var(--plate); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
@@ -132,7 +144,7 @@ button:disabled:hover { background: none; }
 #sides { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 100%; }
 .side { padding: 60px 16px 16px; min-width: 0; }
 .side + .side { border-left: 2px solid var(--night); }
-.panel { width: min(290px, 100%); max-height: calc(100vh - 170px); overflow-y: auto; background: var(--plate); border-radius: 12px; padding: 12px 14px 14px; box-shadow: 0 10px 28px rgb(3 14 11 / .38); }
+.panel { width: min(290px, 100%); max-height: calc(100vh - 185px); overflow-y: auto; background: var(--plate); border-radius: 12px; padding: 12px 14px 14px; box-shadow: 0 10px 28px rgb(3 14 11 / .38); }
 .panel select { width: 100%; font-weight: 680; font-size: 1.07rem; height: 38px; }
 .trips { display: grid; grid-template-columns: 1fr 1fr; margin-top: 8px; }
 .phase { margin: 12px 0 6px; color: var(--soft); display: flex; align-items: center; gap: 8px; }

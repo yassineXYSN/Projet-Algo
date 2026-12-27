@@ -1,5 +1,5 @@
 // The interface over the 3D view: one panel per side, legend and playback bar.
-import type { RunsData, SceneData } from "./data";
+import type { RunsData, SceneData, TourRun } from "./data";
 import type { Mode } from "./cameras";
 import { lastAt, type Sheet, type Stat, type Timeline } from "./timeline";
 
@@ -77,9 +77,11 @@ export class Ui {
         <div class="panel">
           <select id="run${side}" aria-label="Algorithm">${this.options(choice.run)}</select>
           ${variants(run).length ? `<div class="segments trips" role="group" aria-label="${run.family === "search" ? "Trip" : "Recording"}"></div>` : ""}
+          ${run.family === "tour" ? pickers(run, tl.variant, side) : ""}
           <p class="phase"></p>
-          <dl class="stats"></dl>
-          ${tl.frames.length > 1 ? `<svg class="curve" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Tour cost at each try"><path/><path class="done"/></svg>` : ""}
+          <dl class="stats${run.family === "tour" ? " dense" : ""}"></dl>
+          ${tl.frames.length > 1 ? chart("cost", "Tour cost") : ""}
+          ${tl.frames.length > 1 && run.family === "tour" && run.series ? chart("value", run.series) : ""}
           ${tl.grid ? grid(tl) : ""}
           <p class="caption" aria-live="polite"></p>
           <p class="note"></p>
@@ -97,10 +99,17 @@ export class Ui {
         button.onclick = () => this.on.choose(side, { ...choice, variant: key });
         element.querySelector(".trips")!.append(button);
       }
+      for (const picker of element.querySelectorAll<HTMLElement>(".picker button"))
+        picker.onclick = () => {
+          const keys = tl.variant!.split("|");
+          keys[Number(picker.dataset.part)] = picker.dataset.key!;
+          this.on.choose(side, { ...choice, variant: keys.join("|") });
+        };
       element.querySelector(".note")!.textContent = this.note(tl);
       const open = element.querySelector<HTMLElement>(".open");
       if (open) open.onclick = () => show(tl.sheet!);
-      if (tl.frames.length > 1) element.querySelector(".curve path")!.setAttribute("d", curve(tl, tl.frames.length));
+      for (const svg of element.querySelectorAll<SVGElement>(".curve"))
+        svg.querySelector("path")!.setAttribute("d", curve(tl, svg.dataset.of as "cost" | "value", tl.frames.length));
       host.append(element);
       return element;
     });
@@ -158,6 +167,7 @@ export class Ui {
     if (this.scene.sources.costs !== "Entrepot" && run.family !== "maze" && run.family !== "csp")
       notes.push("Floor costs are example data until Entrepot.cout is written.");
     if (tl.trip && !tl.trip.path.length) notes.push("No path was found.");
+    if (tl.seedsNote) notes.push(tl.seedsNote);
     return notes.join(" ");
   }
 
@@ -195,8 +205,8 @@ export class Ui {
         write(row.querySelector("small")!, stat.of ?? "");
         row.classList.toggle("best", comparable && t >= duration - 0.8 && beats(stat, stats[1 - side]));
       });
-      const done = panel.querySelector(".curve .done");
-      if (done) done.setAttribute("d", curve(tl, lastAt(tl.frames.map((f) => f.at), t) + 1));
+      for (const svg of panel.querySelectorAll<SVGElement>(".curve"))
+        svg.querySelector(".done")!.setAttribute("d", curve(tl, svg.dataset.of as "cost" | "value", lastAt(tl.frames.map((f) => f.at), t) + 1));
     });
   }
 
@@ -225,9 +235,10 @@ function show(sheet: Sheet) {
     return tr;
   };
   dialog.querySelector("thead")!.replaceChildren(row("th", sheet.head));
-  dialog.querySelector("tbody")!.replaceChildren(...sheet.rows.map(({ cells, current }) => {
+  dialog.querySelector("tbody")!.replaceChildren(...sheet.rows.map(({ cells, current, marked }) => {
     const tr = row("td", cells);
     if (current) tr.className = "current";
+    marked?.forEach((on, i) => tr.children[i + 1].classList.toggle("marked", on));
     return tr;
   }));
   dialog.querySelector("p")!.textContent = sheet.note ?? "";
@@ -251,8 +262,20 @@ function beats(stat: Stat, others: Stat[]) {
   return stat.final !== undefined && other?.final !== undefined && stat.final < other.final;
 }
 
-function curve(tl: Timeline, count: number) {
-  const costs = tl.frames.map((f) => f.cost);
+function chart(of: "cost" | "value", label: string) {
+  return `<figure><figcaption>${label}</figcaption><svg class="curve" data-of="${of}" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="${label} at each try"><path/><path class="done"/></svg></figure>`;
+}
+
+/** One row of buttons per setting of a tour method. */
+function pickers(run: TourRun, variant: string | undefined, side: number) {
+  const keys = variant?.split("|") ?? [];
+  return (run.pickers ?? []).map(({ label, options }, part) =>
+    `<div class="segments picker" role="group" aria-label="${label}">${options.map(([key, text]) =>
+      `<button id="pick${side}${part}${key}" data-part="${part}" data-key="${key}" aria-pressed="${keys[part] === key}">${text}</button>`).join("")}</div>`).join("");
+}
+
+function curve(tl: Timeline, of: "cost" | "value", count: number) {
+  const costs = tl.frames.map((f) => f[of] ?? 0);
   const low = Math.min(...costs);
   const span = Math.max(...costs) - low || 1;
   return costs.slice(0, count).map((c, i) =>

@@ -1,7 +1,7 @@
 // Turns a recorded run into a timeline. Everything on screen is a function of (timeline, t),
 // so play, step, scrub and compare are the same operation: pick a t.
 import { ac3, csp, type Row, type ShelfPlay } from "./csp";
-import type { Cell, MazeRun, Run, SceneData, TourRun, Trip } from "./data";
+import type { Cell, MazeRun, Run, SceneData, TourData, TourRun, Trip } from "./data";
 
 export const NEVER = 1e9;
 export const LEAD = 0.5; // s before the first step
@@ -28,7 +28,7 @@ export interface Sheet {
   button: string;
   title: string;
   head: string[];
-  rows: { cells: string[]; current?: boolean }[];
+  rows: { cells: string[]; current?: boolean; marked?: boolean[] }[]; // marked: one flag per cell after the first
   note?: string;
 }
 
@@ -55,7 +55,9 @@ export interface Timeline {
   revealAt: number; // when the route starts to show
   track: Track | null;
   stops: { at: number; point: number }[];
-  frames: { at: number; tour: number[]; cost: number }[];
+  frames: { at: number; tour: number[]; cost: number; value?: number }[];
+  points?: Cell[]; // the cells a tour's indices refer to
+  seedsNote?: string;
   focusCells: { at: number; cell: Cell }[]; // where the action is, for the cinematic camera
   stats(t: number): Stat[];
   variant?: string; // which recording of the run is playing (CSP search, settings of a tour)
@@ -280,34 +282,44 @@ function search(scene: SceneData, run: Run, trip: Trip): Timeline {
   return tl;
 }
 
-function tour(scene: SceneData, run: TourRun): Timeline {
+function tour(scene: SceneData, run: TourRun, variant: string): Timeline {
   const tl = blank(scene, run);
-  const several = run.evolution.length > 1;
-  const pace = several ? Math.min(0.3, 9 / run.evolution.length) : 0;
+  tl.variant = run.variants && (variant in run.variants ? variant : run.chosen!);
+  const data: TourData = run.variants?.[tl.variant!] ?? run;
+  tl.points = run.points ?? scene.points.map((p) => p.cell);
+  const several = data.evolution.length > 1;
+  const pace = several ? Math.min(0.3, 9 / data.evolution.length) : 0;
   if (several) tl.phases.push({ name: "Improving the tour", at: LEAD });
-  tl.frames = run.evolution.map((frame, i) => ({ ...frame, at: several ? LEAD + i * pace : 0 }));
+  tl.frames = data.evolution.map((frame, i) => ({ ...frame, at: several ? LEAD + i * pace : 0 }));
   if (several) tl.marks.push(...tl.frames.map((f) => f.at));
-  tl.revealAt = LEAD + pace * run.evolution.length + (several ? 0.4 : 0);
+  tl.revealAt = LEAD + pace * data.evolution.length + (several ? 0.4 : 0);
   tl.phases.push({ name: "Final tour", at: tl.revealAt });
   const start = tl.revealAt + 2.2;
-  const { track, arrivals, end } = drive(scene, run.legs.map((leg) => leg.path), start, TOUR_PACE);
+  const { track, arrivals, end } = drive(scene, data.legs.map((leg) => leg.path), start, TOUR_PACE);
   tl.phases.push({ name: "Driving", at: start });
   tl.track = track;
-  tl.stops = arrivals.map((at, i) => ({ at, point: run.tour[(i + 1) % run.tour.length] }));
+  tl.stops = arrivals.map((at, i) => ({ at, point: data.tour[(i + 1) % data.tour.length] }));
   tl.marks.push(tl.revealAt, start, ...arrivals);
   tl.duration = end + TAIL;
   const length = track.steps[track.steps.length - 1];
+  const frameAt = tl.frames.map((f) => f.at);
+  const gap = (100 * (data.cost - run.reference)) / run.reference;
+  const percent = (v: number) => `${v.toLocaleString("en-US", { maximumFractionDigits: 2 })} %`;
+  if (data.seeds)
+    tl.seedsNote = `Over the journal's 10 seeds: average cost ${data.seeds.cost}, average gap ${percent(data.seeds.gap)} (${percent(data.seeds.best)} to ${percent(data.seeds.worst)}).`;
   tl.stats = (t) => {
-    const served = 1 + Math.min(tl.stops.filter((s) => s.at <= t).length, run.tour.length - 1);
-    const route = routeStats(track, t, length, run.cost);
+    const served = 1 + Math.min(tl.stops.filter((s) => s.at <= t).length, data.tour.length - 1);
+    const route = routeStats(track, t, length, data.cost);
     if (t < tl.revealAt && several) {
-      route[1] = { ...route[1], value: n(tl.frames[Math.max(0, lastAt(tl.frames.map((f) => f.at), t))].cost), of: "this try" };
+      route[1] = { ...route[1], value: n(tl.frames[Math.max(0, lastAt(frameAt, t))].cost), of: "this try" };
     }
     return [
-      { label: "Points served", value: n(t < start ? 0 : served), of: `/ ${run.tour.length}` },
+      { label: "Points served", value: n(t < start ? 0 : served), of: `/ ${data.tour.length}` },
       ...route,
-      ms(run.ms),
-      ...(run.count ? [{ label: run.countLabel ?? "Steps", value: n(run.count) }] : []),
+      { label: run.instance ? "Gap to best known" : "Gap to optimum", value: t < tl.revealAt && several ? "–" : percent(gap), of: `of ${n(run.reference)}`, final: gap },
+      ...(run.series ? [{ label: run.series, value: n(tl.frames[Math.max(0, lastAt(frameAt, t))].value ?? 0) }] : []),
+      ms(data.ms),
+      ...(data.count ? [{ label: data.countLabel ?? "Steps", value: n(data.count) }] : []),
     ];
   };
   return tl;
@@ -318,7 +330,7 @@ export function compile(scene: SceneData, run: Run, variant = "T1"): Timeline {
   const tl =
     run.family === "maze" ? maze(scene, run)
     : run.family === "search" ? search(scene, run, run.trips[variant] ?? run.trips.T1)
-    : run.family === "tour" ? tour(scene, run)
+    : run.family === "tour" ? tour(scene, run, variant)
     : run.family === "ac3" ? ac3(scene, run)
     : csp(scene, run, variant);
   tl.marks.push(tl.duration);

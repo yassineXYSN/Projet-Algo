@@ -144,6 +144,7 @@ export class View {
   private route: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private arcs: LineSegments2;
   private arcFrame = -2;
+  private extras = new THREE.Group(); // the 18 cells the 30-point instance adds
   private markers: { ring: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; beam: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; sign: THREE.Sprite; aspect: number; color: number }[] = [];
 
   constructor(private data: SceneData) {
@@ -272,6 +273,7 @@ export class View {
       this.markers.push(marker);
     });
 
+    this.warehouse.add(this.extras);
     this.robot = new Robot(kit.boxes.map!);
     this.warehouse.add(this.robot.group);
   }
@@ -309,6 +311,7 @@ export class View {
       g.setAttribute(name, new THREE.InstancedBufferAttribute(values, 1));
     this.cells.material.uniforms.uStack.value = +isMaze;
 
+    this.showExtras(tl.points?.slice(data.points.length) ?? []);
     this.buildRoute(tl);
     this.route.material.uniforms.uPreview.value = +(tl.run.family === "search");
 
@@ -322,6 +325,25 @@ export class View {
       marker.aspect = sign.aspect;
       marker.beam.visible = shown;
       marker.ring.material.opacity = shown ? 1 : 0.4;
+    });
+  }
+
+  /** Points 12 to 29: a flat disc and its number. Reused from one run to the next. */
+  private showExtras(cells: Cell[]) {
+    while (this.extras.children.length < cells.length * 2) {
+      const i = this.extras.children.length / 2 + this.data.points.length;
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(0.3, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
+      const { map, aspect } = signTexture(String(i), "", "#f2ecdd");
+      const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthTest: false, depthWrite: false }));
+      sign.scale.set(0.5 * aspect, 0.5, 1);
+      disc.renderOrder = 3;
+      sign.renderOrder = 5;
+      this.extras.add(disc, sign);
+    }
+    this.extras.visible = cells.length > 0;
+    cells.forEach(([r, c], i) => {
+      this.extras.children[i * 2].position.set(c + 0.5, 0.036, r + 0.5);
+      this.extras.children[i * 2 + 1].position.set(c + 0.5, 0.75, r + 0.5);
     });
   }
 
@@ -387,7 +409,7 @@ export class View {
   }
 
   private drawArcs(t: number) {
-    const { frames, revealAt } = this.timeline;
+    const { frames, revealAt, points: cells } = this.timeline;
     const frame = lastAt(frames.map((f) => f.at), t);
     this.arcs.visible = frame >= 0 && (frames.length > 1 || t >= revealAt);
     if (!this.arcs.visible) return;
@@ -396,8 +418,8 @@ export class View {
       const { tour } = frames[frame];
       const points: number[] = [];
       tour.forEach((from, i) => {
-        const [ar, ac] = this.data.points[from].cell;
-        const [br, bc] = this.data.points[tour[(i + 1) % tour.length]].cell;
+        const [ar, ac] = cells![from];
+        const [br, bc] = cells![tour[(i + 1) % tour.length]];
         const lift = 0.5 + Math.hypot(ar - br, ac - bc) * 0.16;
         const at = (k: number) => [ac + 0.5 + (bc - ac) * k, 1.05 + Math.sin(Math.PI * k) * lift, ar + 0.5 + (br - ar) * k];
         for (let s = 0; s < ARC_SEGMENTS; s++) points.push(...at(s / ARC_SEGMENTS), ...at((s + 1) / ARC_SEGMENTS));
@@ -406,8 +428,9 @@ export class View {
       this.arcs.geometry = new LineSegmentsGeometry().setPositions(points);
     }
     // The final tour is drawn point by point, then steps back once the robot is on its way.
+    const count = cells?.length ?? 0;
     const drawn = t < revealAt ? 1 : Math.min(1, (t - revealAt) / (ARC_TIME * this.data.points.length));
-    this.arcs.geometry.instanceCount = Math.ceil(drawn * this.data.points.length * ARC_SEGMENTS);
+    this.arcs.geometry.instanceCount = Math.ceil(drawn * count * ARC_SEGMENTS);
     const driving = this.timeline.track ? THREE.MathUtils.smoothstep(t, this.timeline.track.t[0], this.timeline.track.t[0] + 1.2) : 0;
     this.arcs.material.color.copy(hdr(t < revealAt ? C.mint : C.amber, t < revealAt ? 1.3 : 2.2 - 1.1 * driving));
     this.arcs.material.opacity = 1 - 0.72 * driving;
@@ -436,6 +459,12 @@ export class View {
     const isTour = tl.run.family === "tour";
     const loads = isTour ? tl.stops.reduce((sum, s) => sum + (s.point === 0 ? 0 : THREE.MathUtils.clamp((t - s.at) / 0.25, 0, 1)), 0) : 0;
     this.robot.pose(pose.x, pose.z, pose.yaw, loads, near ? 1 - Math.abs(near.at - t) / 0.3 : 0, clock);
+
+    this.extras.children.forEach((child, i) => {
+      if (i % 2) return;
+      const done = served.some((s) => s.point === i / 2 + this.data.points.length);
+      ((child as THREE.Mesh).material as THREE.MeshBasicMaterial).color.copy(hdr(done ? C.mint : C.frontier, done ? 1.5 : 0.9));
+    });
 
     this.markers.forEach((marker, i) => {
       const done = served.some((s) => s.point === i);

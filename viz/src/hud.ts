@@ -179,7 +179,7 @@ export class Hud {
   }
 
   private options() {
-    const all = [...this.runs.runs, ...this.runs.unavailable].filter((r) => r.part === 2 || r.part === 3);
+    const all = [...this.runs.runs, ...this.runs.unavailable].filter((r) => (r.part === 2 || r.part === 3) && !r.id.endsWith("30"));
     const group = (title: string, part: number) => `<optgroup label="${title}">${all.filter((r) => r.part === part).map((r) =>
       `<option value="${r.id}" ${this.loops[r.id] ? "" : "disabled"}>${r.label}${this.loops[r.id] ? "" : " (not available yet)"}</option>`).join("")}</optgroup>`;
     return `<option value="${RANDOM}">Random</option>${group("Fetch a box at point 1", 2)}${group("Tour of the 12 points", 3)}`;
