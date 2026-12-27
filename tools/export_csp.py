@@ -6,7 +6,9 @@ Les fonctions de slp/csp.py sont appelées telles quelles et observées de l'ext
 """
 
 import time
+from unittest import mock
 
+from experiences import partie4
 from slp import csp, trace
 
 # Les 11 règles du sujet, numérotées comme dans slp/csp.py (texte affiché par l'application).
@@ -87,6 +89,59 @@ def chercher(rayonnage, toutes, **options):
     return {"steps": etapes, "solution": solution, "nodes": stats["noeuds"],
             "backtracks": stats["retours"], "solutions": stats["solutions"],
             "ms": round(min(temps) * 1000, 3)}
+
+
+def propager(rayonnage):
+    """Une exécution d'ac3() : chaque valeur retirée, dans l'ordre, observée autour de reviser()."""
+    temps = []
+    for _ in range(5):
+        p = rayonnage()
+        debut = time.perf_counter()
+        csp.ac3(p)
+        temps.append(time.perf_counter() - debut)
+
+    retraits, reviser = [], csp.reviser
+
+    def observe(p, x, y):
+        avant = set(p.domaines[x])
+        resultat = reviser(p, x, y)
+        for a in sorted(avant - p.domaines[x]):
+            retraits.append([x, a, y, REGLE_DE_PAIRE.get(frozenset((x, y)), 1)])
+        return resultat
+
+    p = rayonnage()
+    with mock.patch.object(csp, "reviser", observe):
+        resultat = csp.ac3(p)
+    return {"removals": retraits, "after": {v: sorted(p.domaines[v]) for v in p.variables},
+            "result": resultat, "ms": round(min(temps) * 1000, 3)}
+
+
+# Les variantes de la Question 21, dans l'ordre d'experiences/partie4.py (noms affichés).
+VARIANTES = ["Plain backtracking", "+ MRV and degree", "+ forward checking",
+             "+ MRV, degree and forward checking", "AC-3, then MRV, degree and forward checking"]
+
+
+def tableau_camera():
+    """Question 23 : [variante, solutions, nœuds, retours] pour les 5 variantes."""
+    lignes = []
+    for nom, (_, mrv, fc, avec_ac3) in zip(VARIANTES, partie4.VARIANTES, strict=True):
+        p = csp.rayonnage_camera()
+        if avec_ac3:
+            csp.ac3(p)
+        _, stats = csp.backtracking(p, mrv=mrv, fc=fc, toutes=True)
+        lignes.append([nom, stats["solutions"], stats["noeuds"], stats["retours"]])
+    return lignes
+
+
+def enregistrer_ac3():
+    return {**probleme(csp.rayonnage), **propager(csp.rayonnage)}
+
+
+def enregistrer_camera():
+    """AC-3 ne voit rien, puis le retour arrière cherche toutes les solutions et n'en trouve aucune."""
+    return {**probleme(csp.rayonnage_camera), **propager(csp.rayonnage_camera),
+            "search": {"label": "Backtracking", **chercher(csp.rayonnage_camera, True)},
+            "table": tableau_camera()}
 
 
 def enregistrer_csp(options):

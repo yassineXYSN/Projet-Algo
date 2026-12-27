@@ -313,6 +313,8 @@ def exporter(monde):
 
     for cle, nom, options in export_csp.RECHERCHES:
         ajouter(cle, nom, 4, "csp", lambda options=options: export_csp.enregistrer_csp(options))
+    ajouter("ac3", "AC-3 on the shelf", 4, "ac3", export_csp.enregistrer_ac3)
+    ajouter("camera", "Camera case (Question 23)", 4, "ac3", export_csp.enregistrer_camera)
 
     return {"G": config.graine(), "provisionalLegs": getattr(distances, "provisoire", False),
             "runs": runs, "unavailable": absents}

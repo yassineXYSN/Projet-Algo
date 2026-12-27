@@ -17,6 +17,7 @@ const SWATCHES = {
   maze: [["On the stack", "#d9f26b"], ["Done", "#1c8f6c"]],
   tour: [["Tour", "#ffa51f"], ["Point served", "#35e0a1"]],
   csp: [],
+  ac3: [],
 } as Record<string, string[][]>;
 
 export class Ui {
@@ -79,6 +80,7 @@ export class Ui {
           <p class="phase"></p>
           <dl class="stats"></dl>
           ${tl.frames.length > 1 ? `<svg class="curve" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Tour cost at each try"><path/><path class="done"/></svg>` : ""}
+          ${tl.grid ? grid(tl) : ""}
           <p class="caption" aria-live="polite"></p>
           <p class="note"></p>
           ${tl.sheet ? `<button class="open" id="open${side}">${tl.sheet.button}</button>` : ""}
@@ -105,7 +107,8 @@ export class Ui {
     if (focused) document.getElementById(focused)?.focus();
 
     const families = new Set(timelines.map((tl) => tl.run.family));
-    this.legend([...(families.has("csp") && families.size === 1 ? [] : ["cost"]), ...families]);
+    const shelves = [...families].every((f) => f === "csp" || f === "ac3");
+    this.legend([...(shelves ? [] : ["cost"]), ...families]);
     $("ticks").replaceChildren(
       ...timelines.flatMap((tl) => tl.phases.slice(1)).map((phase) => {
         const tick = document.createElement("i");
@@ -176,6 +179,10 @@ export class Ui {
       write(phase, over ? "Finished" : t === 0 ? "Ready" : current.name);
       phase.classList.toggle("over", over);
       write(panel.querySelector(".caption")!, tl.caption?.(t) ?? "");
+      tl.grid?.(t).forEach(({ places }, r) => {
+        const cells = panel.querySelectorAll<HTMLElement>(`.places tbody tr:nth-child(${r + 1}) td`);
+        places.forEach((state, i) => (cells[i].className = state));
+      });
 
       const list = panel.querySelector(".stats")!;
       const rows = stats[side];
@@ -225,6 +232,14 @@ function show(sheet: Sheet) {
   }));
   dialog.querySelector("p")!.textContent = sheet.note ?? "";
   dialog.showModal();
+}
+
+/** The empty grid of places; update() colours it. */
+function grid(tl: Timeline) {
+  const rows = tl.grid!(0);
+  const head = rows[0].places.map((_, i) => `<th>${i + 1}</th>`).join("");
+  const body = rows.map(({ pallet, places }) => `<tr><th>${pallet}</th>${places.map((_, i) => `<td>${i + 1}</td>`).join("")}</tr>`).join("");
+  return `<table class="places" aria-label="Possible places of each pallet"><thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
 export function write(element: Element, text: string) {

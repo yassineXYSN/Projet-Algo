@@ -103,13 +103,13 @@ export class Cameras {
   private shoot(film: (typeof this.film)[0], view: View, t: number, clock: number, dt: number) {
     const focus = view.focus(t, new THREE.Vector3());
     const track = view.timeline.track;
-    const chasing = !!view.live || (!!track && t >= track.t[0] && view.timeline.run.family !== "csp");
+    const chasing = !!view.live || (!!track && t >= track.t[0] && !view.timeline.shelf);
     const shot = chasing ? 1 + (Math.floor(clock / SHOT) % 3) : 0;
     const want = new THREE.Vector3();
     const look = focus.clone();
     if (shot === 0) {
       const a = clock * 0.09 + 0.6;
-      const wide = view.timeline.run.family === "csp" ? 21 : 15;
+      const wide = view.timeline.shelf ? 21 : 15;
       const reach = wide * Math.max(1, 1.25 / this.main.aspect);
       look.lerp(this.center, 0.45);
       want.set(Math.sin(a) * reach * 0.8, reach * 0.62, Math.cos(a) * reach * 0.8).add(look);

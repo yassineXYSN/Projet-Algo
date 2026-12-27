@@ -196,7 +196,7 @@ async function start() {
     for (const tl of timelines) if (tl.run.family === "search") tl.sheet = methods(runs, tl.run.id);
     timelines.forEach((tl, i) => side(i).setRun(tl));
     ui.layout(choices, timelines, duration);
-    const shelf = timelines.every((tl) => tl.run.family === "csp");
+    const shelf = timelines.every((tl) => tl.shelf);
     if (shelf !== cameras.shelf) {
       cameras.shelf = shelf;
       cameras.setMode(cameras.mode);

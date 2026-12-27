@@ -1,6 +1,6 @@
 // Turns a recorded run into a timeline. Everything on screen is a function of (timeline, t),
 // so play, step, scrub and compare are the same operation: pick a t.
-import { csp, type ShelfPlay } from "./csp";
+import { ac3, csp, type Row, type ShelfPlay } from "./csp";
 import type { Cell, MazeRun, Run, SceneData, TourRun, Trip } from "./data";
 
 export const NEVER = 1e9;
@@ -62,6 +62,7 @@ export interface Timeline {
   shelf?: ShelfPlay; // Part 4
   caption?(t: number): string; // what is happening at t, in words
   sheet?: Sheet; // a table that goes with the run
+  grid?(t: number): Row[]; // AC-3: the places each pallet may take at t
 }
 
 export const wallKey = (a: Cell, b: Cell) =>
@@ -318,6 +319,7 @@ export function compile(scene: SceneData, run: Run, variant = "T1"): Timeline {
     run.family === "maze" ? maze(scene, run)
     : run.family === "search" ? search(scene, run, run.trips[variant] ?? run.trips.T1)
     : run.family === "tour" ? tour(scene, run)
+    : run.family === "ac3" ? ac3(scene, run)
     : csp(scene, run, variant);
   tl.marks.push(tl.duration);
   return tl;

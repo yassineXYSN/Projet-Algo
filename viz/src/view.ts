@@ -482,7 +482,7 @@ export class View {
   /** What a camera operator would look at: the robot when it drives, else the active cells. */
   focus(t: number, out: THREE.Vector3) {
     const { track, focusCells, run } = this.timeline;
-    if (run.family === "csp") return out.set(this.data.cols / 2, 1.2, this.data.rows / 2);
+    if (this.timeline.shelf) return out.set(this.data.cols / 2, 1.2, this.data.rows / 2);
     if (this.live || (track && t >= track.t[0])) {
       const { x, z } = this.robotAt(t);
       return out.set(x, 0.25, z);

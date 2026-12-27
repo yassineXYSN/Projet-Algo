@@ -86,7 +86,17 @@ export interface CspRun extends Base, Problem {
   variants: Record<string, CspSearch>;
 }
 
-export type Run = MazeRun | SearchRun | TourRun | CspRun;
+export interface Ac3Run extends Base, Problem {
+  family: "ac3";
+  removals: [string, number, string, number][]; // pallet loses a place, because of another pallet and a rule
+  after: Record<string, number[]>;
+  result: boolean;
+  ms: number;
+  search?: CspSearch; // camera case: what backtracking then finds
+  table?: [string, number, number, number][]; // variant, solutions, nodes, backtracks
+}
+
+export type Run = MazeRun | SearchRun | TourRun | CspRun | Ac3Run;
 
 export interface RunsData {
   G: number;

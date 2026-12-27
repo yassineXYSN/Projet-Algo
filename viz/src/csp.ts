@@ -1,5 +1,5 @@
 // Part 4 timelines: what happens on the shelf, and when. Shelf draws it, the panel reads it.
-import type { CspRun, CspSearch, CspStep, Problem, SceneData } from "./data";
+import type { Ac3Run, CspRun, CspSearch, CspStep, Problem, SceneData } from "./data";
 import { blank, lastAt, LEAD, ms, n, TAIL, type Timeline } from "./timeline";
 
 export interface ShelfPlay {
@@ -61,6 +61,86 @@ export function playSearch(tl: Timeline, problem: Problem, search: CspSearch, st
     return at;
   });
   return { times, end: now };
+}
+
+const REMOVE = 1.6; // s per place removed by AC-3
+const PAUSE = 2; // s to read AC-3's answer before the search starts
+
+/** One row of the grid of places: a state per place. */
+export interface Row {
+  pallet: string;
+  places: ("out" | "open" | "gone" | "now")[]; // out: one-pallet rules, gone: removed by AC-3
+}
+
+export function ac3(scene: SceneData, run: Ac3Run): Timeline {
+  const tl = blank(scene, run);
+  tl.shelf = { variables: run.variables, slots: run.slots, moves: [], rejects: [] };
+  tl.phases.push({ name: "AC-3 removes places", at: LEAD });
+  const times = run.removals.map(([, place], i) => {
+    const at = LEAD + i * REMOVE;
+    tl.shelf!.rejects.push({ at, until: at + REMOVE, place });
+    tl.marks.push(at);
+    return at;
+  });
+  const answered = LEAD + run.removals.length * REMOVE;
+  tl.phases.push({ name: "AC-3 has finished", at: answered });
+  tl.marks.push(answered);
+  let end = answered;
+  let searchTimes: number[] = [];
+  if (run.search) {
+    tl.phases.push({ name: "Backtracking tries everything", at: answered + PAUSE });
+    ({ times: searchTimes, end } = playSearch(tl, run, run.search, answered + PAUSE, true));
+  }
+  tl.duration = end + (run.search ? TAIL : PAUSE);
+
+  const counts = run.search ? tally(run.search.steps, run.variables.length) : [];
+  const empty = run.variables.filter((v) => !run.after[v].length).length;
+  tl.grid = (t) => {
+    const done = lastAt(times, t) + 1;
+    return run.variables.map((pallet) => ({
+      pallet,
+      places: Array.from({ length: run.slots }, (_, i) => {
+        const at = run.removals.findIndex(([p, place]) => p === pallet && place === i + 1);
+        if (!run.domains[pallet].includes(i + 1)) return "out";
+        return at < 0 || at >= done ? "open" : at === done - 1 && t < times[at] + REMOVE ? "now" : "gone";
+      }),
+    }));
+  };
+  tl.stats = (t) => {
+    const removed = lastAt(times, t) + 1;
+    const c = counts[lastAt(searchTimes, t)];
+    return [
+      { label: "Places removed", value: n(removed), of: `/ ${run.removals.length}` },
+      { label: "AC-3 answers", value: t < answered ? "–" : run.result ? "True" : "False", of: t < answered ? "" : `${empty} empty lists` },
+      ...(run.search
+        ? [
+            { label: "Nodes explored", value: n(c?.nodes ?? 0), of: `/ ${n(run.search.nodes)}` },
+            { label: "Backtracks", value: n(c?.backtracks ?? 0), of: `/ ${n(run.search.backtracks)}` },
+            { label: "Solutions", value: t >= end ? n(run.search.solutions) : n(c?.solutions ?? 0) },
+          ]
+        : []),
+      ms(run.ms),
+    ];
+  };
+  tl.caption = (t) => {
+    if (t < LEAD) return "Before any placement: the places each pallet may still take.";
+    if (t < answered) {
+      const [pallet, place, other, rule] = run.removals[lastAt(times, t)];
+      return `${pallet} loses place ${place}: no place left for ${other} would respect rule ${rule}: ${run.rules[rule]}.`;
+    }
+    const verdict = `AC-3 removed ${run.removals.length} places and answers ${run.result ? "True" : "False"}: every pallet still has places.`;
+    if (!run.search || t < answered + PAUSE) return run.search ? `${verdict} It sees no problem.` : verdict;
+    if (t >= end) return `Every possibility tried: ${run.search.solutions} solutions. There is no way to place the pallets, and AC-3 alone didn't find that.`;
+    return say(run, run.search.steps[lastAt(searchTimes, t)]);
+  };
+  if (run.table)
+    tl.sheet = {
+      button: "Table of Question 23",
+      title: "Question 23: FR, UR and EL under the camera",
+      head: ["Variant", "Solutions", "Nodes explored", "Backtracks"],
+      rows: run.table.map(([variant, ...values], i) => ({ cells: [variant, ...values.map(n)], current: i === 0 })),
+    };
+  return tl;
 }
 
 export function csp(scene: SceneData, run: CspRun, variant: string): Timeline {
