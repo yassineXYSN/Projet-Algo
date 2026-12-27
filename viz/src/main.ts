@@ -2,7 +2,7 @@ import "@fontsource-variable/archivo/standard.css";
 import "./style.css";
 import * as THREE from "three";
 import { BotCamera, Cameras, type Mode } from "./cameras";
-import { load } from "./data";
+import { load, type Run } from "./data";
 import { Fleet, LANDING, RANDOM, type Bot } from "./fleet";
 import { buildHall } from "./hall";
 import { Hud, type Pane } from "./hud";
@@ -256,8 +256,9 @@ async function start() {
       else {
         // Pick a partner of the same kind: BFS with A* when both exist, else the next one in the list.
         const current = runs.runs.find((r) => r.id === choices[0].run)!;
-        const peers = runs.runs.filter((r) => r.family === current.family && r.id !== current.id);
-        const other = peers.find((r) => r.id === "a_star" || r.id === "held_karp") ?? peers[0] ?? runs.runs.find((r) => r.id !== current.id) ?? current;
+        const size = (r: Run) => (r.family === "tour" ? r.instance : undefined); // 30-point tours only race each other
+        const peers = runs.runs.filter((r) => r.family === current.family && r.id !== current.id && size(r) === size(current));
+        const other = peers.find((r) => ["a_star", "held_karp", "best30"].includes(r.id)) ?? peers[0] ?? runs.runs.find((r) => r.id !== current.id) ?? current;
         choices = [choices[0], { run: other.id, variant: choices[0].variant }];
       }
       refresh();

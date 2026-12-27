@@ -42,13 +42,13 @@ export function chapters(scene: SceneData, data: RunsData): Chapter[] {
     });
   if (tour)
     out.push({
-      title: "The round of the 12 points", run: tour.id, variant: "", window: whole,
+      title: `The round of the ${scene.points.length} points`, run: tour.id, variant: "", window: whole,
       caption: `${tour.label}: the robot drives the cheapest recorded tour and comes back to the dock, cost ${tour.cost}.`,
     });
   if (shelf)
     out.push({
       title: "Fill the shelf", run: "csp", variant: "first", window: whole,
-      caption: `Backtracking places the pallets under the 11 rules: ${shelf.nodes} nodes, ${shelf.backtracks} backtrack${shelf.backtracks === 1 ? "" : "s"}.`,
+      caption: `Backtracking places the pallets under the rules: ${shelf.nodes} nodes, ${shelf.backtracks} backtrack${shelf.backtracks === 1 ? "" : "s"}.`,
     });
   return out;
 }

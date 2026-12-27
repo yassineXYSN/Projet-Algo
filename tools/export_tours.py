@@ -202,7 +202,7 @@ class Instance:
         _, ms = chronometrer(lambda: lancer(M, config.graine()))
         couts = [tsp_base.cout_tournee(t, M) for t in self.essais[methode][cle]]
         ecarts = [100 * (c - self.reference) / self.reference for c in couts]
-        graines = {"cost": round(partie3.moyenne(couts), 2), "gap": round(partie3.moyenne(ecarts), 2),
+        graines = {"count": len(couts), "cost": round(partie3.moyenne(couts), 2), "gap": round(partie3.moyenne(ecarts), 2),
                    "best": round(min(ecarts), 2), "worst": round(max(ecarts), 2)}
         run, essais = images(M, config.graine())
         return {**self.rejouer(run, essais, ms), "seeds": graines}
@@ -219,11 +219,11 @@ class Instance:
             donnees.update(variants=variantes, chosen=choisie, pickers=PICKERS[methode], series=SERIES[methode])
         return donnees
 
-    def exacte(self, resoudre):
-        """Une méthode exacte : une seule tournée, sans graine."""
+    def exacte(self, resoudre, chrono=True):
+        """Une seule tournée, sans graine : une méthode exacte, ou la meilleure connue (sans temps)."""
         M = self.distances.M
         run, ms = chronometrer(lambda: resoudre(M))
-        return {**self.rejouer(run, [], ms), "provisional": self.distances.provisoire,
+        return {**self.rejouer(run, [], ms if chrono else None), "provisional": self.distances.provisoire,
                 "reference": self.reference}
 
 
@@ -263,5 +263,5 @@ def enregistrer(monde, labyrinthe, ajouter):
     for cle in ("nearest", "two_opt", "annealing", "genetic"):
         ajouter(f"{cle}30", f"{NOMS[cle]}, 30 points", 3, "tour", lambda cle=cle: {**grande.run(cle), **cases})
     ajouter("best30", "Best known tour, 30 points", 3, "tour",
-            lambda: {**grande.exacte(lambda M: {"tour": grande.meilleure}), **cases})
+            lambda: {**grande.exacte(lambda M: {"tour": grande.meilleure}, chrono=False), **cases})
     return distances.M, distances.provisoire

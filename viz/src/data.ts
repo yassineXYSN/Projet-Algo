@@ -49,12 +49,12 @@ export interface SearchRun extends Base {
 export interface TourData {
   tour: number[];
   cost: number;
-  ms: number;
+  ms: number | null; // null: the best known tour, which no single algorithm computed
   evolution: { tour: number[]; cost: number; value?: number }[]; // value: temperature or diversity
   legs: { path: Cell[]; cost: number }[];
   count?: number;
   countLabel?: string;
-  seeds?: { cost: number; gap: number; best: number; worst: number }; // over the 10 seeds of the journal, gaps in %
+  seeds?: { count: number; cost: number; gap: number; best: number; worst: number }; // over the 10 seeds of the journal, gaps in %
 }
 
 export interface TourRun extends Base, TourData {

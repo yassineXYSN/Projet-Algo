@@ -303,10 +303,11 @@ function tour(scene: SceneData, run: TourRun, variant: string): Timeline {
   tl.duration = end + TAIL;
   const length = track.steps[track.steps.length - 1];
   const frameAt = tl.frames.map((f) => f.at);
+  if (data.ms === null) tl.seedsNote = "The cheapest tour found by any method, setting or seed on this instance. Not proven optimal.";
   const gap = (100 * (data.cost - run.reference)) / run.reference;
   const percent = (v: number) => `${v.toLocaleString("en-US", { maximumFractionDigits: 2 })} %`;
   if (data.seeds)
-    tl.seedsNote = `Over the journal's 10 seeds: average cost ${data.seeds.cost}, average gap ${percent(data.seeds.gap)} (${percent(data.seeds.best)} to ${percent(data.seeds.worst)}).`;
+    tl.seedsNote = `Over the journal's ${data.seeds.count} seeds: average cost ${data.seeds.cost}, average gap ${percent(data.seeds.gap)} (${percent(data.seeds.best)} to ${percent(data.seeds.worst)}).`;
   tl.stats = (t) => {
     const served = 1 + Math.min(tl.stops.filter((s) => s.at <= t).length, data.tour.length - 1);
     const route = routeStats(track, t, length, data.cost);
@@ -318,7 +319,7 @@ function tour(scene: SceneData, run: TourRun, variant: string): Timeline {
       ...route,
       { label: run.instance ? "Gap to best known" : "Gap to optimum", value: t < tl.revealAt && several ? "–" : percent(gap), of: `of ${n(run.reference)}`, final: gap },
       ...(run.series ? [{ label: run.series, value: n(tl.frames[Math.max(0, lastAt(frameAt, t))].value ?? 0) }] : []),
-      ms(data.ms),
+      ...(data.ms === null ? [] : [ms(data.ms)]),
       ...(data.count ? [{ label: data.countLabel ?? "Steps", value: n(data.count) }] : []),
     ];
   };

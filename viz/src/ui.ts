@@ -88,7 +88,8 @@ export class Ui {
           ${tl.sheet ? `<button class="open" id="open${side}">${tl.sheet.button}</button>` : ""}
         </div>`;
       const select = element.querySelector("select")!;
-      select.onchange = () => this.on.choose(side, { ...choice, run: select.value });
+      // The trip is kept from one search to the next; a setting of one method isn't carried to another.
+      select.onchange = () => this.on.choose(side, { run: select.value, variant: /^T\d$/.test(choice.variant) ? choice.variant : "" });
       const playing = tl.variant ?? (run.family === "search" && !(choice.variant in run.trips) ? "T1" : choice.variant);
       for (const { key, label, title } of variants(run, this.scene)) {
         const button = document.createElement("button");

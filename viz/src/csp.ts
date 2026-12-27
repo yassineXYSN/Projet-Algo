@@ -165,7 +165,7 @@ export function csp(scene: SceneData, run: CspRun, variant: string): Timeline {
   };
   tl.caption = (t) => {
     const i = lastAt(times, t);
-    if (i < 0) return "7 pallets, 9 places, 11 safety rules.";
+    if (i < 0) return `${run.variables.length} pallets, ${run.slots} places, ${Object.keys(run.rules).length} safety rules.`;
     if (t >= end)
       return fast ? `Every possibility tried: ${n(search.solutions)} solutions.` : "First solution found: every pallet has a place.";
     return say(run, search.steps[i]);
