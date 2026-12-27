@@ -54,6 +54,21 @@ button:disabled:hover { background: none; }
 #story-next:hover { background: #ffb84d; border-color: #ffb84d; }
 #story-next:disabled { opacity: .45; }
 
+.open { width: 100%; margin-top: 10px; }
+.split .open { grid-column: 1 / -1; margin: 0; }
+#sheet { max-width: min(960px, calc(100% - 24px)); max-height: calc(100% - 24px); background: var(--plate); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+#sheet::backdrop { background: rgb(3 14 11 / .55); }
+#sheet h2 { margin: 0 0 10px; font-size: 1.2rem; }
+#sheet .scroll { overflow: auto; }
+#sheet table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+#sheet th, #sheet td { padding: 5px 9px; border-top: 1px solid var(--plate-2); text-align: right; }
+#sheet th { color: var(--soft); font-weight: 560; font-size: .87rem; }
+#sheet th:first-child, #sheet td:first-child { text-align: left; white-space: nowrap; }
+#sheet tr.current td { background: var(--plate-2); color: var(--mint); }
+#sheet p { color: var(--soft); font-size: .87rem; }
+#sheet form { text-align: right; }
+#sheet button { padding: 0 16px; }
+
 /* The two views of the live robot. */
 .pane { position: absolute; }
 .surface { position: absolute; inset: 0; cursor: grab; }

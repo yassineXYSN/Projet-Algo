@@ -24,6 +24,14 @@ export interface Track {
   cost: number[]; // cost paid so far
 }
 
+export interface Sheet {
+  button: string;
+  title: string;
+  head: string[];
+  rows: { cells: string[]; current?: boolean }[];
+  note?: string;
+}
+
 export interface Stat {
   label: string;
   value: string;
@@ -53,6 +61,7 @@ export interface Timeline {
   variant?: string; // which recording of the run is playing (CSP search, settings of a tour)
   shelf?: ShelfPlay; // Part 4
   caption?(t: number): string; // what is happening at t, in words
+  sheet?: Sheet; // a table that goes with the run
 }
 
 export const wallKey = (a: Cell, b: Cell) =>
@@ -235,7 +244,8 @@ function search(scene: SceneData, run: Run, trip: Trip): Timeline {
   trip.steps.forEach(([cell, found], i) => {
     const at = LEAD + i / CELL_RATE;
     visits.push(at);
-    tl.visit[cell[0] * scene.cols + cell[1]] = at;
+    const index = cell[0] * scene.cols + cell[1]; // weighted A* can expand a cell again: it keeps its first time
+    tl.visit[index] = Math.min(tl.visit[index], at);
     for (const f of found) tl.seen[f[0] * scene.cols + f[1]] = at;
     tl.focusCells.push({ at, cell });
     tl.marks.push(at);

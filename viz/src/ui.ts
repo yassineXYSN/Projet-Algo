@@ -1,7 +1,7 @@
 // The interface over the 3D view: one panel per side, legend and playback bar.
 import type { RunsData, SceneData } from "./data";
 import type { Mode } from "./cameras";
-import { lastAt, type Stat, type Timeline } from "./timeline";
+import { lastAt, type Sheet, type Stat, type Timeline } from "./timeline";
 
 export interface Choice {
   run: string;
@@ -81,6 +81,7 @@ export class Ui {
           ${tl.frames.length > 1 ? `<svg class="curve" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Tour cost at each try"><path/><path class="done"/></svg>` : ""}
           <p class="caption" aria-live="polite"></p>
           <p class="note"></p>
+          ${tl.sheet ? `<button class="open" id="open${side}">${tl.sheet.button}</button>` : ""}
         </div>`;
       const select = element.querySelector("select")!;
       select.onchange = () => this.on.choose(side, { ...choice, run: select.value });
@@ -95,6 +96,8 @@ export class Ui {
         element.querySelector(".trips")!.append(button);
       }
       element.querySelector(".note")!.textContent = this.note(tl);
+      const open = element.querySelector<HTMLElement>(".open");
+      if (open) open.onclick = () => show(tl.sheet!);
       if (tl.frames.length > 1) element.querySelector(".curve path")!.setAttribute("d", curve(tl, tl.frames.length));
       host.append(element);
       return element;
@@ -204,6 +207,24 @@ function variants(run: Timeline["run"], scene?: SceneData) {
     }));
   if (run.family === "csp") return Object.entries(run.variants).map(([key, v]) => ({ key, label: v.label, title: "" }));
   return [];
+}
+
+function show(sheet: Sheet) {
+  const dialog = document.getElementById("sheet") as HTMLDialogElement;
+  dialog.querySelector("h2")!.textContent = sheet.title;
+  const row = (tag: "th" | "td", cells: string[]) => {
+    const tr = document.createElement("tr");
+    for (const text of cells) tr.append(Object.assign(document.createElement(tag), { textContent: text }));
+    return tr;
+  };
+  dialog.querySelector("thead")!.replaceChildren(row("th", sheet.head));
+  dialog.querySelector("tbody")!.replaceChildren(...sheet.rows.map(({ cells, current }) => {
+    const tr = row("td", cells);
+    if (current) tr.className = "current";
+    return tr;
+  }));
+  dialog.querySelector("p")!.textContent = sheet.note ?? "";
+  dialog.showModal();
 }
 
 export function write(element: Element, text: string) {

@@ -11,11 +11,13 @@ Une fonction encore vide (NotImplementedError) va dans "unavailable" : "not avai
 """
 
 import random
+import sys
 import time
 from unittest import mock
 
 from export_scene import construire, ecrire, scene  # ajoute aussi la racine à sys.path
 import export_csp
+from experiences import partie2
 
 from slp import (config, entrepot, recherche_aveugle, recherche_informee, trace,
                  tsp_base, tsp_exact, tsp_genetique, tsp_local)
@@ -88,14 +90,17 @@ def _cases():
 
 
 class Espion:
-    """Même interface que l'entrepôt ; note les cases développées, dans l'ordre."""
+    """Même interface que l'entrepôt ; note chaque appel à voisins(), dans l'ordre.
+
+    Une case développée deux fois (A* pondéré) apparaît deux fois, comme dans le compte de la fonction.
+    """
 
     def __init__(self, monde):
-        self.monde, self.developpees = monde, {}  # dict : garde l'ordre, sans doublon
+        self.monde, self.developpees = monde, []
 
     def voisins(self, case):
         resultat = self.monde.voisins(case)
-        self.developpees.setdefault(case, resultat)
+        self.developpees.append((case, resultat))
         return list(resultat)
 
     def cout(self, case):
@@ -108,9 +113,9 @@ def enregistrer_recherche(monde, f, i, j):
     espion = Espion(monde)
     f(espion, depart, arrivee)
     if chemin:
-        espion.developpees.setdefault(arrivee, [])  # l'arrivée est retirée puis on s'arrête
+        espion.developpees.append((arrivee, []))  # l'arrivée est retirée puis on s'arrête
     vues, etapes = {depart}, []
-    for case, voisins in espion.developpees.items():
+    for case, voisins in espion.developpees:
         nouvelles = [v for v in voisins if v not in vues]
         vues.update(nouvelles)
         etapes.append([list(case), [list(v) for v in nouvelles]])
@@ -120,15 +125,24 @@ def enregistrer_recherche(monde, f, i, j):
             "cost": cout if chemin else None, "explored": explores, "ms": ms}
 
 
+# Les 9 méthodes de la Question 11 sont celles d'experiences/partie2.py, dans le même ordre :
+# (identifiant, nom affiché, nom dans le journal)
+NOMS_Q11 = [
+    ("bfs", "BFS", "BFS"),
+    ("dfs", "DFS", "DFS"),
+    ("ucs", "Uniform cost", "Coût uniforme"),
+    ("greedy", "Greedy best-first", "Glouton (Manhattan)"),
+    ("a_star_zero", "A*, h = 0", "A* (h nulle)"),
+    ("a_star_chebyshev", "A*, Chebyshev", "A* (Tchebychev)"),
+    ("a_star_euclid", "A*, Euclidean", "A* (Euclide)"),
+    ("a_star", "A*, Manhattan", "A* (Manhattan)"),
+    ("a_star_weighted", "Weighted A*, w = 2", "A* pondéré (Manhattan, w = 2)"),
+]
+
+
 def recherches():
-    h = recherche_informee.h_manhattan
-    return [
-        ("bfs", "BFS", lambda e, d, a: recherche_aveugle.bfs(e, d, a)),
-        ("dfs", "DFS", lambda e, d, a: recherche_aveugle.dfs(e, d, a)),
-        ("ucs", "Uniform cost", lambda e, d, a: recherche_informee.cout_uniforme(e, d, a)),
-        ("a_star", "A*", lambda e, d, a: recherche_informee.a_star(e, d, a, h)),
-        ("greedy", "Greedy best-first", lambda e, d, a: recherche_informee.glouton(e, d, a, h)),
-    ]
+    return [(cle, nom, f) for (cle, nom, journal), (autre, f) in zip(NOMS_Q11, partie2.METHODES, strict=True)
+            if journal == autre or sys.exit(f"experiences/partie2.py a changé : {autre}")]
 
 
 # ----- Partie 3 : tournées -------------------------------------------------------

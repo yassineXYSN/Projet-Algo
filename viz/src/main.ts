@@ -10,6 +10,7 @@ import { Live } from "./live";
 import { Post } from "./post";
 import { chapters } from "./story";
 import { loops } from "./routes";
+import { methods } from "./sheets";
 import { FONT } from "./textures";
 import { compile, still, type Timeline } from "./timeline";
 import { Ui, type Choice } from "./ui";
@@ -192,6 +193,7 @@ async function start() {
   const refresh = () => {
     timelines = choices.map((c) => compile(data, runs.runs.find((r) => r.id === c.run)!, c.variant));
     duration = Math.max(...timelines.map((tl) => tl.duration));
+    for (const tl of timelines) if (tl.run.family === "search") tl.sheet = methods(runs, tl.run.id);
     timelines.forEach((tl, i) => side(i).setRun(tl));
     ui.layout(choices, timelines, duration);
     const shelf = timelines.every((tl) => tl.run.family === "csp");
