@@ -1,14 +1,16 @@
 # 3D visualizer
 
-A 3D warehouse with two screens:
+A 3D warehouse with three screens:
 
 - **Live robots:** robots drive around, pick up boxes and deliver them. You watch from a free camera and
   from the robot at the same time, and you can put as many robots as you like on the board.
 - **Algorithms:** replays what the team's algorithms really did: the maze being carved, the cells a search
-  explores, a tour being improved.
+  explores, a tour being improved, pallets going on and off the shelf.
+- **Full day:** one guided story through the four parts, for the defense.
 
-It isn't graded and contains no graded algorithm. Paths and tours come from what `tools/export_runs.py`
-recorded. The Random mode is only a display behaviour, written in the app.
+It isn't graded and contains no graded algorithm. Every path, tour and number comes from what
+`tools/export_runs.py` recorded by calling the functions of `slp/`, with the settings and seeds of
+`experiences/`, so the app agrees with the journal. The Random mode is only a display behaviour, written in the app.
 
 ![Free camera and robot camera side by side](images/live.jpg)
 
@@ -36,7 +38,7 @@ reload the page: new runs appear in the list by themselves.
 | --- | --- |
 | `python tools/export_scene.py` | only the warehouse: walls, costs, points, G, seed, k |
 | `python tools/export_runs.py` | the warehouse and every run (this is the one to use) |
-| `python tools/check_exports.py` | checks the exports: no path crosses a wall, costs add up, tours visit all 12 points |
+| `python tools/check_exports.py` | checks a fresh export: walls, costs, tours and pallet rules, then that the numbers are those of `journal/resultats/` |
 | `npm run check` (in `viz/`, Node 22.18 or later) | drives the live robots for hours without graphics: never through a wall, never off the grid, ghosts before they touch |
 
 ## Live robots
@@ -120,53 +122,95 @@ cells are on the stack, dark green cells are done. Then the k walls of `ouvrir_p
 are the frontier. When the path is found, it's drawn as a dashed line and the robot drives it.
 T1 and T2 are the two trips of Question 11.
 
+The list under a search also has a **trip** switch (T1, T2), and a button for the table of Question 11:
+the nine methods (BFS, DFS, uniform cost, greedy, A* with h = 0, Chebyshev, Euclidean, Manhattan, and
+weighted A* with w = 2), with moves, cost and cells explored on both trips. Weighted A* can expand a cell
+again when it finds a cheaper way to it; those repeats are replayed too.
+
 **Tours (Part 3).** For 2-opt, annealing and the genetic algorithm, green arcs show the tour changing,
 with its cost curve in the panel. The final tour is then drawn in orange, point after point, and the
 robot drives it, picking up one crate per point.
+
+- **Annealing:** pick the neighbourhood (swap or 2-opt) and alpha (0.8, 0.95, 0.995). The temperature is
+  shown and plotted, one picture per temperature step.
+- **Genetic algorithm:** pick the mutation rate (0.01, 0.1, 0.3, 0.8). The diversity is shown and plotted,
+  one picture per generation.
+- The setting selected at first is the one with the lowest average cost over the journal's 10 seeds.
+  The replay is the run of seed G; the panel also gives the average and the range over the 10 seeds.
+- **Cost matrix (Question 12):** a button on the 12-point tours. Coloured cells differ from their mirror.
+- **30 points (Question 18):** the last tour entries add 18 numbered discs on the floor. The panel shows the
+  gap to the best known tour, which is the cheapest found by any method, setting or seed, and not a proven
+  optimum. The live robots keep to the 12 points.
 
 ![The robot driving the Held-Karp tour](images/tour.jpg)
 ![Top view of a finished tour](images/top.jpg)
 ![Comparing simulated annealing with Held-Karp](images/compare.jpg)
 ![Cinematic camera](images/cinematic.jpg)
 
-**Shelf (Part 4).** Crates fly to slots 1 to 9 when the solver assigns them, and come back when it
-backtracks.
+**Shelf (Part 4).** The camera moves to the shelf.
+
+- **Backtracking:** crates fly to places 1 to 9 and go back when the search backtracks. A refused place
+  lights up red and the panel names the rule that blocks it. The panel counts nodes, backtracks and
+  solutions. *First solution* stops there; *All solutions* plays the whole search, fast (239 solutions).
+  A second entry runs the same with MRV and forward checking.
+- **AC-3 (Question 22):** a table of the possible places of each pallet, removed one by one, with the rule
+  that removes them.
+- **Camera case (Question 23):** FR, UR and EL are limited to places 1 and 2. AC-3 alone leaves every
+  pallet with a place, so it doesn't see the problem; backtracking then proves there is no solution. A
+  button shows the table of the variants.
 
 **The panel.** Cells explored, path length (in moves) and total cost count up as the run plays.
-Compute time is the best of up to five Python runs, measured without recording.
+Compute time is the best of a few Python runs (up to five), measured without recording. It depends on
+the computer that made the export, so it differs from the times in the journal.
+
+## Full day
+
+The "Full day" button tells five steps in a row: build the maze, open the passages, A* from the dock to
+zone A (trip T1), the robot driving the cheapest recorded tour, then the shelf. Each step has a short
+caption and stops at its end; it waits for you.
+
+| Control | Key | |
+| --- | --- | --- |
+| Next, Back | N or Page Down, P or Page Up | a presentation clicker sends Page Down and Page Up |
+| Play, pause | Space | |
+| Exit | | back to the Algorithms screen |
+
+At 1× speed the five steps play in about a minute and a half, which leaves room to talk within a
+15-minute defense.
 
 ## What was available at the last export
 
-Export of December 24, 2026, with G = 5332 (k = 40, 423 passages). G is provisional: one registration
-number is still missing in `slp/config.py`. Run `python tools/export_runs.py` again when it is final.
+Export of December 27, 2026, with G = 5332 (k = 40, 423 passages). G is provisional: one registration
+number is still missing in `slp/config.py`. Run `python tools/export_runs.py` again when it is final,
+then `python tools/check_exports.py`, which needs `journal/resultats/` regenerated with the same G
+(`experiences/`).
 
 | Algorithm | Status |
 | --- | --- |
 | Maze generation, opening passages | available |
-| BFS, DFS, uniform cost, A*, greedy | available, on the real walls and costs |
-| Nearest neighbour, 2-opt, simulated annealing, genetic algorithm, Held-Karp | available, with the real cost matrix |
-| Branch and Bound | not available yet (bonus stub) |
-| Shelf CSP, with and without MRV + forward checking | available: the first solution, without the backtracking (no `trace.emit` in `slp/csp.py`) |
-
-The annealing and genetic settings are the visualizer's own, so take the journal's numbers from
-`journal/resultats/`, not from here.
+| The nine searches of Question 11 | available |
+| Nearest neighbour, 2-opt, simulated annealing, genetic algorithm, Held-Karp, 12 points | available |
+| Nearest neighbour, 2-opt, simulated annealing, genetic algorithm, 30 points | available |
+| Branch and Bound (Question 24) | not available yet (bonus stub) |
+| Shelf CSP, with and without MRV + forward checking, AC-3, camera case | available |
 
 ## How runs are recorded
 
-Nothing in `slp/` is modified. The exporter watches from outside:
+The exporter watches from outside; no algorithm is rewritten or copied.
 
 - **Searches:** a wrapper around the warehouse notes each call to `voisins()`. That gives the order in
   which cells are explored. "Cells explored" is the number returned by the function itself; the export
   prints a note if the two differ.
 - **Maze:** a recording `Pile` notes each `empiler` and `depiler`.
 - **2-opt:** each strictly better tour passed to `cout_tournee` is kept.
-- **Annealing, genetic algorithm, CSP:** the `trace.emit` events listed in `slp/trace.py`.
-
-**For the Part 4 team:** emit `assign` and `unassign` in `backtracking`, as described in
-`slp/trace.py`. Without them the shelf still shows the solution, but not the backtracking.
+- **Annealing, genetic algorithm:** the `trace.emit` events listed in `slp/trace.py`.
+- **Backtracking:** the `assign` and `unassign` events of `backtracking` (`slp/csp.py`). Refused places
+  come from wrapping the problem's `compatible` method.
+- **AC-3:** `csp.reviser` is wrapped during the export, to note each value it removes.
 
 A function that raises `NotImplementedError` is listed in `runs.json` as "not available yet". Any other
-error is written there too, and the export carries on.
+error is written there too, and the export carries on. `tools/export_runs.py` records the warehouse,
+maze and searches, `tools/export_tours.py` the tours, `tools/export_csp.py` the shelf.
 
 ## Performance
 
@@ -179,6 +223,10 @@ the app lowers the picture quality one step at a time, about every two seconds.
 | Cinematic and side-by-side replays, after the quality settled | 70 |
 | Live robots, both views, 1 to 50 robots, after the quality settled | 60 to 70 |
 | Live robots, both views, 100 robots, lowest quality | 43 to 51 |
+
+These figures predate the tour settings, the 30-point instance and the new shelf views. Those were only
+checked on a desktop with an NVIDIA RTX 5070, where none of them was slow; try them on the laptop you
+will present with.
 
 Keep one copy of the app open: a second one on the same graphics chip brought the live views down to 31 to 40.
 
