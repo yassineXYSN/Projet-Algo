@@ -464,7 +464,7 @@ Même entrepôt, mais le robot ne connaît plus les prix des cases, et il peut g
 """),
         code(VERSION2, "DIRECTIONS", "Monde", "RobotHasard", "RobotAStar", "RobotQ", "trajet", "jouer", "regret"),
         md("""
-Un essai court, avec une seule graine et sans glissade. Les résultats complets (5 graines, glissades, réglages, courbes et flèches) sont dans le [journal](../journal/journal.md) (`python -m experiences.version2`, environ 7 minutes).
+Un essai court, avec une seule graine et sans glissade. Les résultats complets (5 graines, glissades, réglages, courbes et flèches) sont dans le [journal](../journal/journal.md) (`python -m experiences.version2`, environ 8 minutes).
 """),
         py("""
 monde = Monde(entrepot, POINTS[0], POINTS[6], p_glisse=0, rayon=1)

@@ -4,7 +4,7 @@ Le robot refait NB_EPISODES fois le trajet du point 0 au point 6 sans connaître
 On compare le Q-learning à l'oracle, à A* sur une carte incomplète et à une marche au hasard.
 Écrit aussi tous les chiffres, les courbes et les flèches dans journal/resultats/version2.json.
 
-Lancement depuis la racine (environ 6 minutes) :
+Lancement depuis la racine (environ 8 minutes) :
     python -m experiences.version2
 """
 

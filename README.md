@@ -52,7 +52,7 @@ python -m experiences.partie2     # recherches de chemin
 python -m experiences.partie3     # tournées (environ 40 secondes)
 python -m experiences.partie4     # rayonnage
 python -m experiences.bonus       # force brute, Branch and Bound, Held-Karp (environ 3 minutes)
-python -m experiences.version2    # le robot qui apprend (environ 7 minutes)
+python -m experiences.version2    # le robot qui apprend (environ 8 minutes)
 python -m experiences.journal     # recopie ces résultats dans le journal
 ```
 
