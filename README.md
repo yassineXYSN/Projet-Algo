@@ -42,7 +42,7 @@ Toutes les commandes se lancent depuis la racine du dépôt.
 python -m unittest discover tests
 ```
 
-Un seul test échoue aujourd'hui : `test_branch_and_bound`, car le bonus (Question 24) n'est pas encore écrit.
+Tous les tests passent, y compris ceux du bonus et de la Version 2.
 
 **Refaire les résultats**
 
@@ -51,6 +51,8 @@ python -m experiences.partie1     # labyrinthe, contrôles, dessins de l'entrep�
 python -m experiences.partie2     # recherches de chemin
 python -m experiences.partie3     # tournées (environ 40 secondes)
 python -m experiences.partie4     # rayonnage
+python -m experiences.bonus       # force brute, Branch and Bound, Held-Karp (environ 3 minutes)
+python -m experiences.version2    # le robot qui apprend (environ 7 minutes)
 python -m experiences.journal     # recopie ces résultats dans le journal
 ```
 
@@ -72,7 +74,7 @@ npm install
 npm run dev
 ```
 
-## Les quatre parties
+## Les parties
 
 | Partie | Question | Fichier | Fonctions |
 | --- | --- | --- | --- |
@@ -87,7 +89,10 @@ npm run dev
 | | Q17 | `slp/tsp_genetique.py` | `algo_genetique`, `croisement_ox` |
 | | Q18 | `slp/tsp_base.py`, `experiences/partie3.py` | `instance_30`, comparaison finale |
 | **4. Le rayonnage** (22 pts) | Q19 à Q23 | `slp/csp.py` | `CSP`, `backtracking`, `ac3`, `rayonnage`, `rayonnage_camera` |
-| **Bonus** (+5) | Q24 | `slp/tsp_exact.py` | `branch_and_bound` : pas encore écrit |
+| **Bonus** (+5) | Q24 | `slp/tsp_exact.py` | `force_brute`, `branch_and_bound` |
+| **Version 2** (hors barème) | | `slp/version2.py` | `Monde`, `RobotQ`, `RobotAStar`, `RobotHasard`, `jouer` |
+
+**La Version 2** est une extension que le sujet ne demande pas. Le robot refait le même trajet sans connaître les prix des cases, et le sol peut le faire glisser. On compare un robot qui apprend (Q-learning) à A\* sur une carte incomplète, à un oracle qui sait tout et à une marche au hasard.
 
 ## Comment les parties s'utilisent
 
@@ -107,23 +112,27 @@ flowchart LR
     E --> GL["Glouton"]
     E --> A["A*"]
     A --> M["Matrice des coûts"]
-    M --> T["Tournées : plus proche voisin, Held-Karp, 2-opt, recuit, génétique"]
+    M --> T["Tournées : plus proche voisin, Held-Karp, 2-opt, recuit, génétique, Branch and Bound"]
+    E --> V2["Version 2 : Monde, Q-learning"]
+    A --> V2
 ```
 
 ## Résultats principaux
 
-Avec G = 5332, donc **provisoires** pour les Parties 1 à 3. Le détail et les analyses sont dans le [journal](journal/journal.md).
+Avec G = 5332, donc **provisoires**, sauf pour la Partie 4. Le détail et les analyses sont dans le [journal](journal/journal.md).
 
 - **Le plan :** 383 passages dans le labyrinthe parfait, 423 après l'ouverture de k = 40 passages.
 - **Du quai à la zone A :** le meilleur chemin coûte 44. A\* avec Manhattan le trouve en explorant 74 cases, contre 228 pour le coût uniforme. BFS fait autant de pas, mais son chemin coûte 47.
 - **La tournée des 12 points :** l'optimum est 214 (Held-Karp). Le recuit simulé l'atteint avec les 10 graines ; le plus proche voisin s'arrête à 238.
 - **Le rayonnage :** 239 rangements possibles. MRV, degré et forward checking réduisent la recherche de 573 à 422 nœuds. Ce résultat ne dépend pas de G.
+- **Bonus :** sur la tournée réelle, la force brute essaie les 39 916 800 ordres, Branch and Bound visite 22 millions de nœuds et Held-Karp garde 11 264 états. Les trois trouvent 214.
+- **Version 2 :** A\* qui corrige sa carte rejoint l'oracle en quelques trajets. Le Q-learning apprend aussi le meilleur chemin, de coût 57, mais il lui faut 1 000 trajets ou plus, et seulement avec γ = 1.
 
 ## Organisation du dépôt
 
 ```
 slp/            le code du projet : une seule version de chaque algorithme
-experiences/    un script par partie : tableaux et courbes
+experiences/    un script par partie : tableaux et courbes (bonus et version2 écrivent aussi leurs chiffres en JSON)
 journal/        journal.md (réponses et analyses), figures/, resultats/
 notebook/       le projet dans un seul fichier, et le script qui le construit
 tests/          tests automatiques, dont les jeux d'essai de l'Annexe B
@@ -142,4 +151,4 @@ part4_csp.py    autre version de la Partie 4, écrite par Saif, non utilisée
 6. Chaque chiffre du journal vient d'un script de `experiences/`.
 7. Une fonction se modifie dans `slp/`, jamais dans le notebook, qui est ensuite régénéré.
 
-**Aide d'une IA.** Une IA a aidé à écrire `cout`, `afficher`, des corrections de `generer_dfs`, les tests, les scripts d'expériences, les analyses du journal, le notebook, ce README et la visualisation 3D. Chaque membre doit savoir expliquer et modifier l'ensemble du code.
+**Aide d'une IA.** Une IA a écrit le bonus (`force_brute`, `branch_and_bound`) et la Version 2 (`slp/version2.py`). Elle a aussi aidé à écrire `cout`, `afficher`, des corrections de `generer_dfs`, les tests, les scripts d'expériences, les analyses du journal, le notebook, ce README et la visualisation 3D. Chaque membre doit savoir expliquer et modifier l'ensemble du code.

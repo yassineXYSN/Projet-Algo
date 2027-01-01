@@ -1,9 +1,9 @@
 # Journal d'expériences — Smart Logistics Planner
 
-**G provisoire = 5332** : un numéro d'inscription manque encore dans `slp/config.py`. Les tableaux, les courbes et les chiffres des Parties 1 à 3 seront refaits quand G sera définitif. La Partie 4 ne dépend pas de G.
+**G provisoire = 5332** : un numéro d'inscription manque encore dans `slp/config.py`. Les tableaux, les courbes et les chiffres des Parties 1 à 3, du bonus et de la Version 2 seront refaits quand G sera définitif. La Partie 4 ne dépend pas de G.
 
 - Chaque tableau et chaque courbe vient d'un script de `experiences/`, relancé avec la graine du groupe. Les temps dépendent de la machine ; tout le reste est reproductible.
-- Les analyses ont été rédigées avec l'aide d'une IA à partir de nos propres résultats. Chaque membre les relit et doit savoir les expliquer.
+- Les analyses ont été rédigées avec l'aide d'une IA à partir de nos propres résultats. Le code du bonus et de la Version 2 a été écrit par une IA. Chaque membre relit l'ensemble et doit savoir l'expliquer et le modifier.
 
 ## Partie 1 — L'entrepôt (14 pts)
 
@@ -696,7 +696,7 @@ Mémoire de Held-Karp :
 
 **a. Branch and Bound.** On construit la tournée point par point, en partant du quai. Avant d'aller plus loin, on regarde le coût déjà payé : s'il atteint ou dépasse le meilleur coût connu, on abandonne la branche. C'est permis parce que tous les coûts sont positifs : ajouter des points ne peut que faire monter le total. Un nœud est une tournée partielle visitée.
 
-**La tournée réelle de la Version 1.** Les trois méthodes trouvent le même optimum, 214. La force brute a bien essayé les 11! = 39 916 800 ordres : rien n'est estimé ici. Branch and Bound visite 22 millions de nœuds et va environ 3,5 fois plus vite. Held-Karp n'a besoin que de 11 264 états et répond en quelques centièmes de seconde. Sa tournée est celle des deux autres, parcourue à l'envers. Elle coûte pareil, même si M n'est pas symétrique : sur un circuit fermé, on entre une fois dans chaque point dans les deux sens, donc les écarts cout(j) − cout(i) de la Question 12 s'annulent.
+**La tournée réelle de la Version 1.** Les trois méthodes trouvent le même optimum, 214. La force brute a bien essayé les 11! = 39 916 800 ordres : rien n'est estimé ici. Branch and Bound visite 22 millions de nœuds et va environ 3,5 fois plus vite. Attention, un nœud n'est pas un ordre complet : sans aucune coupe, l'arbre de toutes les tournées partielles aurait 108 505 112 nœuds. On en évite donc 80 %. Held-Karp n'a besoin que de 11 264 états et répond en quelques centièmes de seconde. Sa tournée est celle des deux autres, parcourue à l'envers. Elle coûte pareil, même si M n'est pas symétrique : sur un circuit fermé, on entre une fois dans chaque point dans les deux sens, donc les écarts cout(j) − cout(i) de la Question 12 s'annulent.
 
 **b. Lecture du benchmark.** Sur les matrices aléatoires, Branch and Bound ne dépasse jamais 60 s jusqu'à n = 14. Mais deux points de plus multiplient son nombre de nœuds par 6 à 19 selon la taille. Sur les coûts de l'entrepôt, il est bien plus lent : environ 10 s pour 12 points, et plus de 60 s pour 14. La raison : dans une matrice aléatoire, un arc de coût 90 fait vite dépasser le meilleur coût ; dans l'entrepôt, les coûts se ressemblent davantage, et il faut presque finir la tournée avant de dépasser.
 
@@ -711,3 +711,214 @@ Mémoire de Held-Karp :
 **Pourquoi partir d'une bonne solution ?** On coupe une branche quand elle dépasse le meilleur coût connu. Sans solution de départ, ce coût est infini : on ne coupe rien avant d'avoir fini une première tournée, souvent mauvaise. Avec le plus proche voisin, on coupe dès le début. Sur nos matrices aléatoires, cela évite 8 à 16 % des nœuds à partir de n = 8. Sur la tournée réelle, le gain est presque nul (22 004 132 nœuds contre 22 010 646) : Branch and Bound trouve vite une bonne tournée tout seul, et ce qui coûte cher ensuite, c'est de prouver qu'il n'y a pas mieux.
 
 **Une borne plus fine.** Le coût partiel oublie tout ce qui reste à payer. Or il faudra encore quitter le point actuel et chaque point non visité, une fois chacun. On ajoute donc, pour chacun d'eux, le coût de son arc de sortie le moins cher. Cette somme ne dépasse jamais le vrai coût restant : on ne coupe donc jamais l'optimum (c'est la même idée qu'une heuristique admissible pour A\*). Nous l'avons essayée avec `borne_fine=True` : sur la tournée réelle, on passe de 22 millions à 1,5 million de nœuds, soit 15 fois moins. Une borne encore meilleure serait le coût d'un arbre couvrant minimal sur les points restants.
+
+## Version 2 — Autonomie sous incertitude (extension, hors barème)
+
+Dans la Version 1, le robot sait tout avant de partir. Ici, on garde le même entrepôt, les mêmes murs, les mêmes 12 points et le même départ, mais on lui cache le prix des cases et le sol peut le faire glisser. Le code est dans `slp/version2.py`, les mesures dans `experiences/version2.py`.
+
+**Ce que le robot sait :** les murs, les 12 points, sa case et son arrivée. **Ce qu'il ignore :** le prix 1, 2 ou 3 de chaque case. Il le découvre en entrant dans la case, et pour les cases à une distance de Manhattan ≤ R.
+
+**Nos choix, là où l'idée de départ ne disait rien :**
+
+- **Le trajet** va du quai (point 0) au point 6, et le robot le refait 1 000 fois dans le même entrepôt, en gardant ce qu'il a appris.
+- **Une glissade** arrive partout, avec la probabilité p : le robot se retrouve dans une autre case voisine accessible, tirée au hasard, et il en paie le prix. Dans une impasse, il n'y a pas d'autre voisine, donc pas de glissade.
+- **Valeurs de base :** p = 0,2, R = 1, α = 0,1, ε = 0,1. Les tableaux donnent aussi p = 0.
+- **Un trajet est raté** après 1 536 pas (4 par case). On compte alors le coût déjà payé.
+- **R et le Q-learning :** l'état est seulement la case, donc R n'en fait pas partie. Voir une case change les notes de départ : une direction jamais essayée qui mène à une case vue commence à −prix au lieu de 0.
+- **L'oracle** est A\* avec les vrais prix, qui repart de la case où il a glissé. On le mesure dans les mêmes conditions que les autres : avec des glissades, son coût moyen monte, et le regret se calcule par rapport à ce coût-là.
+
+**Regret** = (coût du robot − coût de l'oracle) ÷ coût de l'oracle.
+
+### A. Ce que coûte l'ignorance
+
+<!-- tableaux version2 A -->
+
+| Robot | Pas | Coût payé | Regret |
+| --- | --- | --- | --- |
+| Connaît tous les prix (oracle) | 48 | 57 | 0 % |
+| Croit que tout coûte 1, sans rien corriger | 44 | 68 | 19,3 % |
+
+Trajet du point 0 au point 6, sans glissade.
+
+<!-- fin des tableaux -->
+
+Sans connaître les prix, le chemin le plus court traverse la zone de tri, où chaque case coûte 3. Il a 4 pas de moins, mais coûte 11 de plus.
+
+### B. Les méthodes comparées
+
+<!-- tableaux version2 B -->
+
+**Sans glissade (p = 0)**
+
+| Méthode | Coût moyen | Pas moyens | Regret | Trajets réussis | Coût du 1er trajet |
+| --- | --- | --- | --- | --- | --- |
+| Oracle (A*, connaît les prix) | 57 | 48 | 0 % | 100 % | 57 |
+| A*, corrige sa carte | 57 | 48 | 0 % | 100 % | 65 |
+| A*, oublie tout après chaque trajet | 65 | 44 | 14 % | 100 % | 65 |
+| Q-learning, γ = 0,95 | 305,2 | 293,6 | 435,4 % | 99,8 % | 1395,8 |
+| Q-learning, γ = 0,95, examen sans hasard | 1541 | 1536 | 2603,5 % | 0 % | — |
+| Q-learning, γ = 1 | 78,6 | 66,3 | 37,9 % | 100 % | 1330,6 |
+| Q-learning, γ = 1, examen sans hasard | 353,8 | 345,6 | 520,7 % | 80 % | — |
+| Marche au hasard | 1892,9 | 1461,6 | 3220,8 % | 14,8 % | 1799,8 |
+
+Coût de référence, oracle sur ses 1000 trajets et 5 graines : 57.
+
+**Avec glissades (p = 0,2)**
+
+| Méthode | Coût moyen | Pas moyens | Regret | Trajets réussis | Coût du 1er trajet |
+| --- | --- | --- | --- | --- | --- |
+| Oracle (A*, connaît les prix) | 92,6 | 77,2 | 0,9 % | 100 % | 93 |
+| A*, corrige sa carte | 92,6 | 77,2 | 0,9 % | 100 % | 103,2 |
+| A*, oublie tout après chaque trajet | 105 | 70,9 | 14,3 % | 100 % | 103,2 |
+| Q-learning, γ = 0,95 | 806,3 | 788,9 | 777,9 % | 74,8 % | 1603,4 |
+| Q-learning, γ = 0,95, examen sans hasard | 1178,4 | 1165,5 | 1183,2 % | 43,8 % | — |
+| Q-learning, γ = 1 | 155,2 | 131,1 | 69 % | 100 % | 1596,2 |
+| Q-learning, γ = 1, examen sans hasard | 214,2 | 192,3 | 133,2 % | 96,8 % | — |
+| Marche au hasard | 1903,6 | 1461,9 | 1972,8 % | 15,8 % | 1823,8 |
+
+Coût de référence, oracle sur ses 1000 trajets et 5 graines : 91,8.
+
+Un trajet est arrêté après 1536 pas (4 par case) : il compte comme raté, avec le coût déjà payé. Son vrai coût serait donc plus grand.
+
+<!-- fin des tableaux -->
+
+**Qui gagne ? A\* qui corrige sa carte, et de loin.** Dès les premiers trajets, il paie autant que l'oracle : 57 sans glissade, et le même coût que l'oracle avec p = 0,2. Le 0,9 % affiché est du hasard : sur les mêmes trajets, l'oracle a exactement le même coût.
+
+Nous attendions l'inverse, que le Q-learning batte A\* privé des vrais prix. Il ne bat même pas l'A\* qui oublie tout entre deux trajets (14 % de regret). La raison est simple : le robot connaît les murs, et A\* s'en sert. Il ne lui manque que les prix, et il suffit de voir une case une fois pour connaître le sien. Le Q-learning, lui, n'utilise pas la carte : il doit redécouvrir à force d'essais que tel couloir mène au point 6.
+
+**La marche au hasard** n'arrive que dans 15 % des cas environ. Le Q-learning apprend donc bien quelque chose, mais lentement.
+
+**L'examen sans hasard** est parfois plus mauvais que l'entraînement. Après 1 000 trajets, quelques notes sont encore fausses et peuvent renvoyer le robot d'une case à l'autre. En apprenant, il corrige la note ou un pas au hasard le sort de la boucle. À l'examen, rien ne l'aide.
+
+### C. Le robot apprend-il ?
+
+<!-- tableaux version2 C -->
+
+![v2_apprentissage.png](figures/v2_apprentissage.png)
+
+Regret moyen sur les 50 épisodes précédents, 5 graines :
+
+| Méthode | p | Épisode 50 | Épisode 200 | Épisode 500 | Épisode 1000 |
+| --- | --- | --- | --- | --- | --- |
+| Q-learning, γ = 0,95 | 0 | 1599,1 % | 486,4 % | 174,6 % | 432,4 % |
+| Q-learning, γ = 1 | 0 | 1559 % | 447,1 % | 164,1 % | 34,6 % |
+| A*, corrige sa carte | 0 | 0,3 % | 0 % | 0 % | 0 % |
+| Q-learning, γ = 0,95 | 0,2 | 1271,8 % | 605,7 % | 872,7 % | 823,6 % |
+| Q-learning, γ = 1 | 0,2 | 1270,1 % | 497,6 % | 189,9 % | 64,2 % |
+| A*, corrige sa carte | 0,2 | 0,7 % | 0,1 % | -1,1 % | 0,3 % |
+
+<!-- fin des tableaux -->
+
+Avec γ = 1, oui : le regret baisse tout au long des 1 000 épisodes. Il n'atteint pas zéro. Avec γ = 0,95, il baisse d'abord, puis remonte, vers l'épisode 700 sans glissade et dès l'épisode 200 avec : plus ses notes deviennent précises, plus le robot préfère tourner en rond (explication en F).
+
+Les petits regrets négatifs d'A\* ne veulent pas dire qu'il bat l'oracle. Avec des glissades, la moyenne sur 50 épisodes bouge d'environ 1 % au hasard.
+
+### D. Ce que le robot a compris
+
+<!-- tableaux version2 D -->
+
+Une flèche par case : la direction qui a la meilleure note. p = 0,2, R = 1. Sans flèche : rien ne distingue encore les directions de la case.
+
+| γ | Épisode | Cases avec une flèche | Les flèches mènent du quai au point 6 ? |
+| --- | --- | --- | --- |
+| 0,95 | 0 | 0 | non |
+| 0,95 | 50 | 383 | non |
+| 0,95 | 200 | 383 | non |
+| 0,95 | 500 | 383 | non |
+| 0,95 | 1000 | 383 | non |
+| 1 | 0 | 0 | non |
+| 1 | 50 | 383 | non |
+| 1 | 200 | 383 | non |
+| 1 | 500 | 383 | non |
+| 1 | 1000 | 383 | oui, coût 57 |
+
+![v2_politique.png](figures/v2_politique.png)
+
+<!-- fin des tableaux -->
+
+C'est l'avantage d'un tableau de notes : on peut dessiner ce que le robot pense dans chaque case. À l'épisode 50, presque toutes les cases ont déjà une flèche, mais elles ne forment pas encore un chemin. À l'épisode 1 000, avec γ = 1, les flèches mènent du quai au point 6 par le chemin de l'oracle, de coût 57. La seule case sans flèche est l'arrivée : le trajet s'y termine, elle n'a donc jamais de note à comparer.
+
+### E. L'effet de chaque réglage
+
+<!-- tableaux version2 E -->
+
+Un seul réglage change à la fois. Les autres gardent leur valeur de base : p (glissade) = 0,2, R (rayon de vue) = 1, α = 0,1, ε = 0,1.
+
+| Réglage | γ = 0,95 : regret | γ = 0,95 : réussite | γ = 1 : regret | γ = 1 : réussite | γ = 1 : épisode de convergence | A*, corrige sa carte : regret |
+| --- | --- | --- | --- | --- | --- | --- |
+| ε = 0,05 | 894,7 % | 69 % | 61,3 % | 100 % | 825 | 0,9 % |
+| ε = 0,1 | 777,9 % | 74,8 % | 69 % | 100 % | 807 | 0,9 % |
+| ε = 0,3 | 379,7 % | 97,4 % | 87,3 % | 100 % | 883 | 0,9 % |
+| α = 0,05 | 838,1 % | 77 % | 189,9 % | 100 % | 853 | 0,9 % |
+| α = 0,1 | 777,9 % | 74,8 % | 69 % | 100 % | 807 | 0,9 % |
+| α = 0,3 | 707,9 % | 78,8 % | 26,2 % | 100 % | 393 | 0,9 % |
+| p (glissade) = 0 | 435,4 % | 99,8 % | 37,9 % | 100 % | 906 | 0 % |
+| p (glissade) = 0,2 | 777,9 % | 74,8 % | 69 % | 100 % | 807 | 0,9 % |
+| p (glissade) = 0,4 | 568 % | 6,6 % | 112,4 % | 99,4 % | 831 | -0,4 % |
+| R (rayon de vue) = 0 | 777,4 % | 75,8 % | 62,1 % | 100 % | 898 | 0,9 % |
+| R (rayon de vue) = 1 | 777,9 % | 74,8 % | 69 % | 100 % | 807 | 0,9 % |
+| R (rayon de vue) = 2 | 748,4 % | 77,6 % | 61,7 % | 100 % | 925 | 0,9 % |
+| R (rayon de vue) = 3 | 748,4 % | 77,6 % | 61,7 % | 100 % | 925 | 0,9 % |
+
+Convergence : premier épisode à partir duquel le coût moyen sur 50 épisodes reste à moins de 10 % de sa valeur finale. « — » : moins de 95 % des trajets arrivent.
+
+<!-- fin des tableaux -->
+
+Lecture avec γ = 1, car avec γ = 0,95 aucun réglage ne sauve l'apprentissage.
+
+- **α est le réglage qui compte le plus.** Avec 0,3, le regret final tombe à 26 %, et le coût se stabilise vers l'épisode 393. Avec 0,05, le robot n'a pas le temps d'apprendre (190 %).
+- **ε est un compromis.** Plus de hasard coûte des pas inutiles à chaque trajet : 87 % de regret avec 0,3, contre 61 % avec 0,05.
+- **p rend tout plus dur :** le regret passe de 38 % à 112 %. Le robot reçoit parfois le prix d'une case qu'il n'a pas choisie, et ses notes mettent plus longtemps à être justes.
+- **R change peu de chose**, et R = 2 et R = 3 donnent exactement le même résultat. Ce n'est pas une erreur : pour corriger une note, le robot ne lit que les directions de la case suivante, qui mènent à deux pas au plus. Voir plus loin n'apporte rien à cette méthode.
+- **L'épisode de convergence** dépasse 800 presque partout : en réalité, 1 000 trajets ne suffisent pas encore (voir G).
+
+Les écarts de quelques points, comme entre R = 0 et R = 1, ne prouvent rien avec 5 graines.
+
+### F. Pourquoi γ = 0,95 ne marche pas ici
+
+<!-- tableaux version2 F -->
+
+| γ | Aller au point 6 | Tourner en rond pour toujours | Le moins cher, vu par le robot |
+| --- | --- | --- | --- |
+| 0,95 | 24,92 | 24,76 (en s'arrêtant après 5 pas) | tourner en rond |
+| 0,99 | 46,52 | 104,95 (en s'arrêtant après 5 pas) | aller au point 6 |
+| 1 | 57 | infini | aller au point 6 |
+
+Prix des cases du meilleur chemin, dans l'ordre : 3 3 1 2 1 3 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 1 1 2 1 1 1 1 1 1 1 1 1 1
+
+<!-- fin des tableaux -->
+
+Avec γ < 1, un prix payé dans i pas ne compte que pour γⁱ. À 48 pas, 0,95⁴⁸ ≈ 0,085 : la fin du trajet ne compte presque plus. Tourner en rond pour toujours dans une allée coûte alors, vu par le robot, 1 + 0,95 + 0,95² + … = 20, et pas l'infini.
+
+Le calcul montre que ce n'est pas un manque d'entraînement. Aller au point 6 vaut 24,92, et s'arrêter en route pour tourner en rond vaut 24,76. **Même un robot qui aurait tout appris parfaitement n'irait pas au point 6.** C'est ce qu'on voit à l'examen : aucun trajet réussi avec γ = 0,95 sans glissade.
+
+Avec γ = 1, le robot réduit vraiment le coût total, et ne jamais arriver coûte l'infini. C'est permis ici, car chaque trajet a une fin. γ = 0,99 conviendrait aussi.
+
+### G. Et avec plus de trajets ?
+
+<!-- tableaux version2 G -->
+
+Q-learning avec γ = 1, 5 graines. « En apprenant » : les 100 trajets précédents, avec ε = 0,1. « Examen » : 100 trajets sans hasard et sans apprentissage.
+
+| p | Trajets | Coût en apprenant | Regret en apprenant | Coût à l'examen | Regret à l'examen | Examens réussis |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | 500 | 159,4 | 179,6 % | 2461,4 | 4218,2 % | 0 % |
+| 0 | 1000 | 78,6 | 37,9 % | 353,8 | 520,7 % | 80 % |
+| 0 | 2000 | 66,1 | 16 % | 57 | 0 % | 100 % |
+| 0 | 3000 | 64,6 | 13,3 % | 57 | 0 % | 100 % |
+| 0,2 | 500 | 274 | 198,4 % | 913,5 | 894,7 % | 65,8 % |
+| 0,2 | 1000 | 155,2 | 69 % | 214,2 | 133,2 % | 96,8 % |
+| 0,2 | 2000 | 109,4 | 19,1 % | 96,9 | 5,6 % | 99,8 % |
+| 0,2 | 3000 | 106 | 15,4 % | 98,9 | 7,7 % | 99,6 % |
+
+<!-- fin des tableaux -->
+
+**Sans glissade, le Q-learning trouve le meilleur chemin.** Après 2 000 trajets, les 5 robots réussissent leur examen avec un coût de 57, comme l'oracle. Après 1 000, un robot sur cinq tournait encore en rond.
+
+**Mais en apprenant, son regret ne tombe pas à zéro :** il reste vers 13 %. Ce n'est pas une erreur d'apprentissage, c'est le prix de ε = 0,1 : un pas sur dix est tiré au hasard, pour toujours. Pour descendre plus bas, il faudrait réduire ε au fil des trajets.
+
+**Avec des glissades,** il reste 6 à 8 % de regret à l'examen, même après 3 000 trajets. Comme α ne diminue jamais, chaque glissade fait encore bouger les notes.
+
+À retenir : le robot a besoin d'environ 2 000 trajets pour apprendre ce qu'A\* comprend en quelques-uns.
+
+**Limites.** Ce que le robot apprend vaut pour un seul entrepôt et une seule arrivée : si l'un des deux change, le Q-learning recommence à zéro, alors qu'A\* garde sa carte des prix. Le Q-learning deviendrait intéressant si le robot ne connaissait pas non plus les murs, ou si on ne savait pas écrire la règle du jeu. Ici, utiliser la carte vaut mieux.

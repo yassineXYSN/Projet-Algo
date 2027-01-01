@@ -19,14 +19,14 @@ NOTEBOOK = RACINE / "notebook" / "smart_logistics_planner.ipynb"
 
 # Pas dans le notebook, et pourquoi
 EXCLUS = {
-    "slp/tsp_exact.py": {"branch_and_bound"},      # bonus Q24 : pas encore écrit
+    "experiences/commun.py": {"ecrire_json"},      # ne sert qu'à écrire des fichiers
     "experiences/partie1.py": {"main"}, "experiences/partie2.py": {"main"},
     "experiences/partie3.py": {"main"}, "experiences/partie4.py": {"main"},
     "tests/outils_test.py": {"verifier_chemin", "tournee_valide"},   # outils des tests unittest
 }
 SOURCES = ["slp/config.py", "slp/trace.py", "slp/structures.py", "slp/entrepot.py", "slp/recherche_aveugle.py",
            "slp/recherche_informee.py", "slp/tsp_base.py", "slp/tsp_exact.py", "slp/tsp_local.py",
-           "slp/tsp_genetique.py", "slp/csp.py", "experiences/commun.py", "experiences/partie1.py",
+           "slp/tsp_genetique.py", "slp/csp.py", "slp/version2.py", "experiences/commun.py", "experiences/partie1.py",
            "experiences/partie2.py", "experiences/partie3.py", "experiences/partie4.py", "tests/outils_test.py"]
 
 DEFINITION = (ast.FunctionDef, ast.ClassDef)
@@ -80,7 +80,7 @@ def py(texte):
 
 AVEUGLE, INFORMEE = "slp/recherche_aveugle.py", "slp/recherche_informee.py"
 BASE, EXACT, LOCAL, GENE = "slp/tsp_base.py", "slp/tsp_exact.py", "slp/tsp_local.py", "slp/tsp_genetique.py"
-CSP, COMMUN = "slp/csp.py", "experiences/commun.py"
+CSP, VERSION2, COMMUN = "slp/csp.py", "slp/version2.py", "experiences/commun.py"
 E1, E2, E3, E4 = (f"experiences/partie{i}.py" for i in (1, 2, 3, 4))
 
 
@@ -91,7 +91,7 @@ def cellules():
 
 Projet final « Problem Solving & Algorithm Engineering », classe 1C IA, Dr. Hichem Loussifi.
 
-Ce notebook contient **tout le projet**, dans l'ordre du sujet. Il se suffit à lui-même : les fonctions de `slp/` y sont recopiées telles quelles, et chaque partie utilise celles qui précèdent.
+Ce notebook contient **tout le projet**, dans l'ordre du sujet, puis la Version 2. Il se suffit à lui-même : les fonctions de `slp/` y sont recopiées telles quelles, et chaque partie utilise celles qui précèdent.
 
 - Pour chaque question : une phrase d'introduction, le code, puis son exécution.
 - La première ligne de chaque cellule de code recopiée indique son fichier d'origine.
@@ -109,7 +109,7 @@ import heapq
 import math
 import random
 import time
-from itertools import count
+from itertools import count, permutations
 
 import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
@@ -430,9 +430,56 @@ FR, UR et EL doivent toutes être sous la caméra, qui ne couvre que deux emplac
         code(E4, "question23"),
         py("question23(r)"),
         md("""
-## Bonus — Question 24 : Branch and Bound contre Held-Karp
+## Bonus — Question 24 : Branch and Bound contre Held-Karp (+5 pts)
 
-Pas encore écrit.
+La force brute essaie tous les ordres ; Branch and Bound coupe les branches déjà trop chères. Sur l'Annexe B2, on attend 32.
+
+Les essais de cette cellule sont courts. Le benchmark complet, les 39 916 800 ordres de la tournée réelle et les courbes sont dans le [journal](../journal/journal.md) (`python -m experiences.bonus`, environ 3 minutes).
+"""),
+        code(EXACT, "force_brute", "branch_and_bound"),
+        py("""
+print("Annexe B2 :", force_brute(M_B2), branch_and_bound(M_B2))
+
+M10 = [ligne[:10] for ligne in M[:10]]          # les 10 premiers points de l'entrepôt
+essais = [("Force brute", lambda: force_brute(M10)), ("Branch and Bound", lambda: branch_and_bound(M10)),
+          ("Branch and Bound, borne plus fine", lambda: branch_and_bound(M10, borne_fine=True)),
+          ("Held-Karp", lambda: (*held_karp(M10), held_karp.nb_etats))]
+lignes = []
+for nom, f in essais:
+    (cout, _, taille), ms = chronometrer(f)
+    lignes.append([nom, cout, taille, nombre(ms, 1)])
+r.tableau(["Méthode (10 points)", "Coût", "Ordres, nœuds ou états", "Temps (ms)"], lignes)
+
+cout, _, noeuds = branch_and_bound(M, borne_fine=True)
+print("Tournée réelle, 12 points :", cout, "en", noeuds, "nœuds. Held-Karp :", optimum)
+"""),
+
+        # ----- Version 2 -----
+        md("""
+## Version 2 — Autonomie sous incertitude (extension, hors barème)
+
+Même entrepôt, mais le robot ne connaît plus les prix des cases, et il peut glisser. Il refait 1 000 fois le trajet du quai au point 6.
+
+`Monde` cache les prix. Les robots ont tous les mêmes trois méthodes, et `trajet` leur applique la même règle du jeu. `RobotAStar` réutilise notre `a_star` de la Question 9.
+"""),
+        code(VERSION2, "DIRECTIONS", "Monde", "RobotHasard", "RobotAStar", "RobotQ", "trajet", "jouer", "regret"),
+        md("""
+Un essai court, avec une seule graine et sans glissade. Les résultats complets (5 graines, glissades, réglages, courbes et flèches) sont dans le [journal](../journal/journal.md) (`python -m experiences.version2`, environ 7 minutes).
+"""),
+        py("""
+monde = Monde(entrepot, POINTS[0], POINTS[6], p_glisse=0, rayon=1)
+robots = [("Oracle", lambda rng: RobotAStar(monde, tout_connu=True)),
+          ("A*, corrige sa carte", lambda rng: RobotAStar(monde)),
+          ("Q-learning, γ = 1", lambda rng: RobotQ(monde, rng, gamma=1)),
+          ("Marche au hasard", lambda rng: RobotHasard(monde, rng))]
+_, cout_oracle, _ = a_star(entrepot, POINTS[0], POINTS[6], h_manhattan)      # sans glissade, c'est l'oracle
+lignes = []
+for nom, creer in robots:
+    rng = random.Random(G)
+    couts = [cout for cout, _, _ in jouer(monde, creer(rng), 1000, rng)]
+    final = moyenne(couts[-100:])
+    lignes.append([nom, couts[0], nombre(final, 1), nombre(100 * regret(final, cout_oracle), 1)])
+r.tableau(["Robot", "Coût du 1er trajet", "Coût moyen des 100 derniers", "Regret (%)"], lignes)
 """),
     ]
 

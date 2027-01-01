@@ -171,7 +171,7 @@ def courbes(r, mesures, entrepot):
         ax.set_yscale("log")
         ax.set_xlabel("nombre de points n")
         ax.grid(alpha=0.25)
-    gauche.legend()
+    fig.legend(*gauche.get_legend_handles_labels(), loc="lower center", bbox_to_anchor=(0.5, -0.12), ncol=3)
     r.figure(fig, "q24_temps.png")
 
 
