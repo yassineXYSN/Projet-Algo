@@ -1,5 +1,10 @@
 """Partie 3.2 et bonus : méthodes exactes (Questions 14 et 24)."""
+import math
+import time
+from itertools import permutations
+
 from slp import trace
+from slp.tsp_base import cout_tournee, plus_proche_voisin
 
 
 def held_karp(M):
@@ -64,10 +69,74 @@ def held_karp(M):
 held_karp.nb_etats = 0
 
 
-def branch_and_bound(M):
+def force_brute(M):
+    """Question 24 (bonus) : essaie tous les ordres de visite, sans rien couper.
+
+    Renvoie (cout_optimal, tournee_optimale, nb_ordres), avec nb_ordres = (n - 1)!.
+    Annexe B2 : coût 32, 24 ordres.
+    """
+    meilleur_cout, meilleure_tournee = math.inf, None
+    nb_ordres = 0
+    for ordre in permutations(range(1, len(M))):     # le quai reste en tête
+        nb_ordres += 1
+        tournee = [0] + list(ordre)
+        cout = cout_tournee(tournee, M)
+        if cout < meilleur_cout:
+            meilleur_cout, meilleure_tournee = cout, tournee
+    return meilleur_cout, meilleure_tournee, nb_ordres
+
+
+def branch_and_bound(M, initialiser=True, borne_fine=False, limite_s=None):
     """Question 24 (bonus) : renvoie (cout_optimal, tournee_optimale, nb_noeuds).
 
     Élagage si cout_partiel >= meilleur_cout ; meilleur_cout initialisé avec le plus proche voisin.
     Doit trouver le même coût optimal que held_karp (Annexe B2 : 32).
+    Un nœud est une tournée partielle visitée, c'est-à-dire un appel de explorer.
+    Options, pour l'analyse :
+    - initialiser=False : partir d'un meilleur coût infini au lieu du plus proche voisin ;
+    - borne_fine=True : ajouter au coût partiel le minimum qu'il reste forcément à payer ;
+    - limite_s : lever TimeoutError au-delà de ce nombre de secondes.
     """
-    raise NotImplementedError
+    n = len(M)
+    meilleur_cout, meilleure_tournee = math.inf, None
+    if initialiser:
+        meilleure_tournee = plus_proche_voisin(M)
+        meilleur_cout = cout_tournee(meilleure_tournee, M)
+
+    # Arc le moins cher qui part de chaque point : il faudra bien quitter chaque point une fois
+    sortie_min = [min([M[i][j] for j in range(n) if j != i], default=0) for i in range(n)]
+    nb_noeuds = 0
+    debut = time.perf_counter()
+    tournee = [0]                                    # tournée partielle, modifiée puis remise en état
+    visites = {0}
+
+    def explorer(cout_partiel, reste_min):
+        nonlocal meilleur_cout, meilleure_tournee, nb_noeuds
+        nb_noeuds += 1
+        if limite_s is not None and time.perf_counter() - debut > limite_s:
+            raise TimeoutError(f"plus de {limite_s} s")
+
+        # 1. Élagage : cette branche ne peut plus battre la meilleure tournée connue
+        borne = cout_partiel + reste_min if borne_fine else cout_partiel
+        if borne >= meilleur_cout:
+            return
+
+        # 2. Tournée complète : on ajoute le retour au quai
+        actuel = tournee[-1]
+        if len(tournee) == n:
+            cout = cout_partiel + M[actuel][0]
+            if cout < meilleur_cout:
+                meilleur_cout, meilleure_tournee = cout, list(tournee)
+            return
+
+        # 3. Sinon, on essaie chaque zone non visitée, puis on revient en arrière
+        for j in range(1, n):
+            if j not in visites:
+                tournee.append(j)
+                visites.add(j)
+                explorer(cout_partiel + M[actuel][j], reste_min - sortie_min[actuel])
+                visites.remove(j)
+                tournee.pop()
+
+    explorer(0, sum(sortie_min))
+    return meilleur_cout, meilleure_tournee, nb_noeuds

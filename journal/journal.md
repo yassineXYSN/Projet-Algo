@@ -624,6 +624,90 @@ Chaque valeur a un support dans chaque paire, donc AC-3 ne retire rien. Mais ces
 
 ### Question 24 : Branch and Bound contre Held-Karp (+5 pts)
 
-- Résultats (tableau ou figure dans `journal/figures/`) :
-- Valeurs de contrôle vérifiées :
-- Analyse :
+Le code est dans `slp/tsp_exact.py` : `force_brute(M)` et `branch_and_bound(M)`. Les mesures viennent de `experiences/bonus.py`.
+
+<!-- tableaux bonus 24 -->
+
+Les temps dépendent de la machine ; les coûts, les nœuds et les états sont reproductibles.
+
+**La tournée réelle : les 12 points de l'entrepôt**
+
+Départ : plus proche voisin, coût 238.
+
+| Méthode | Coût | Tournée | Taille de la recherche | Temps |
+| --- | --- | --- | --- | --- |
+| Force brute | 214 | 0 → 5 → 8 → 10 → 9 → 6 → 7 → 4 → 1 → 2 → 3 → 11 → 0 | 39 916 800 ordres | 35,7 s |
+| Branch and Bound | 214 | 0 → 5 → 8 → 10 → 9 → 6 → 7 → 4 → 1 → 2 → 3 → 11 → 0 | 22 004 132 nœuds | 10,2 s |
+| Branch and Bound, sans le plus proche voisin | 214 | 0 → 5 → 8 → 10 → 9 → 6 → 7 → 4 → 1 → 2 → 3 → 11 → 0 | 22 010 646 nœuds | 10,1 s |
+| Branch and Bound, borne plus fine | 214 | 0 → 5 → 8 → 10 → 9 → 6 → 7 → 4 → 1 → 2 → 3 → 11 → 0 | 1 479 128 nœuds | 638,7 ms |
+| Held-Karp | 214 | 0 → 11 → 3 → 2 → 1 → 4 → 7 → 6 → 9 → 10 → 8 → 5 → 0 | 11 264 états | 29,7 ms |
+
+**Benchmark : matrices aléatoires symétriques (5 par taille, coûts de 1 à 100)**
+
+| n | Force brute : ordres | Force brute : temps | B&B : nœuds | B&B : temps | B&B : pire temps | Held-Karp : temps |
+| --- | --- | --- | --- | --- | --- | --- |
+| 4 | 6 | 0,01 ms | 15 | 0,017 ms | 0,032 ms | 0,015 ms |
+| 6 | 120 | 0,069 ms | 226 | 0,136 ms | 0,184 ms | 0,091 ms |
+| 8 | 5 040 | 3,7 ms | 4 122 | 2,2 ms | 3,1 ms | 0,571 ms |
+| 10 | 362 880 | 281,1 ms | 77 735 | 41 ms | 92,1 ms | 4,1 ms |
+| 12 | 39 916 800 | non lancée | 442 120 | 221 ms | 485,6 ms | 26 ms |
+| 14 | 6 227 020 800 | non lancée | 3 685 971 | 1,8 s | 3,2 s | 170,2 ms |
+
+Branch and Bound et Held-Karp (et la force brute quand elle est lancée) donnent le même coût optimal : oui, partout.
+
+Nœuds visités en moyenne, selon le départ et la borne :
+
+| n | Sans le plus proche voisin | Avec (version du sujet) | Avec, et borne plus fine |
+| --- | --- | --- | --- |
+| 4 | 15 | 15 | 12 |
+| 6 | 239 | 226 | 138 |
+| 8 | 4 890 | 4 122 | 1 297 |
+| 10 | 84 517 | 77 735 | 19 972 |
+| 12 | 499 188 | 442 120 | 91 890 |
+| 14 | 4 271 707 | 3 685 971 | 390 117 |
+
+Mémoire de Held-Karp :
+
+| n | États dans le dictionnaire | Formule (n − 1) · 2^(n − 2) | Temps |
+| --- | --- | --- | --- |
+| 4 | 12 | 12 | 0,015 ms |
+| 6 | 80 | 80 | 0,091 ms |
+| 8 | 448 | 448 | 0,571 ms |
+| 10 | 2 304 | 2 304 | 4,1 ms |
+| 12 | 11 264 | 11 264 | 26 ms |
+| 14 | 53 248 | 53 248 | 170,2 ms |
+| 15 | 114 688 | 114 688 | 518,6 ms |
+| 16 | 245 760 | 245 760 | 1,2 s |
+| 17 | 524 288 | 524 288 | 3,3 s |
+| 18 | 1 114 112 | 1 114 112 | 8,3 s |
+
+**Les mêmes tailles avec les coûts de l'entrepôt (n premiers points de l'instance de 30)**
+
+| n | Coût optimal | B&B : nœuds | B&B : temps | B&B borne fine : nœuds | B&B borne fine : temps | Held-Karp : temps |
+| --- | --- | --- | --- | --- | --- | --- |
+| 8 | 154 | 11 030 | 6,3 ms | 4 523 | 2,4 ms | 0,601 ms |
+| 10 | 190 | 518 835 | 315,1 ms | 107 280 | 61,7 ms | 4 ms |
+| 12 | 214 | 22 004 132 | 13,6 s | 1 479 128 | 829,3 ms | 26 ms |
+| 14 | 219 | — | > 60 s | 19 582 265 | 10,5 s | 155,5 ms |
+
+![q24_temps.png](figures/q24_temps.png)
+
+<!-- fin des tableaux -->
+
+**a. Branch and Bound.** On construit la tournée point par point, en partant du quai. Avant d'aller plus loin, on regarde le coût déjà payé : s'il atteint ou dépasse le meilleur coût connu, on abandonne la branche. C'est permis parce que tous les coûts sont positifs : ajouter des points ne peut que faire monter le total. Un nœud est une tournée partielle visitée.
+
+**La tournée réelle de la Version 1.** Les trois méthodes trouvent le même optimum, 214. La force brute a bien essayé les 11! = 39 916 800 ordres : rien n'est estimé ici. Branch and Bound visite 22 millions de nœuds et va environ 3,5 fois plus vite. Held-Karp n'a besoin que de 11 264 états et répond en quelques centièmes de seconde. Sa tournée est celle des deux autres, parcourue à l'envers. Elle coûte pareil, même si M n'est pas symétrique : sur un circuit fermé, on entre une fois dans chaque point dans les deux sens, donc les écarts cout(j) − cout(i) de la Question 12 s'annulent.
+
+**b. Lecture du benchmark.** Sur les matrices aléatoires, Branch and Bound ne dépasse jamais 60 s jusqu'à n = 14. Mais deux points de plus multiplient son nombre de nœuds par 6 à 19 selon la taille. Sur les coûts de l'entrepôt, il est bien plus lent : environ 10 s pour 12 points, et plus de 60 s pour 14. La raison : dans une matrice aléatoire, un arc de coût 90 fait vite dépasser le meilleur coût ; dans l'entrepôt, les coûts se ressemblent davantage, et il faut presque finir la tournée avant de dépasser.
+
+**c. Mémoire de Held-Karp.** Un état est un couple (S, j) : un ensemble S de points visités, sans le quai, et le dernier point j de S. Il y a n − 1 choix pour j, et chacun des n − 2 autres points est dans S ou non, soit 2ⁿ⁻² choix. On retrouve **(n − 1) · 2ⁿ⁻²**, et le dictionnaire contient exactement ce nombre d'états pour toutes les tailles.
+
+**Qui se heurte à quel mur ?**
+
+- **Branch and Bound : le mur du temps.** Il ne garde en mémoire que la tournée en cours et la meilleure, donc presque rien. Mais dans le pire cas, il visite un nombre de nœuds qui grandit comme (n − 1)!.
+- **Held-Karp : le mur de la mémoire.** Son temps grandit comme n² · 2ⁿ, bien moins vite. Mais il garde tous ses états : 1 114 112 pour 18 points. Mesuré à part, cela occupe déjà environ 870 Mo, soit près de 800 octets par état. Chaque point de plus fait un peu plus que doubler ce nombre. À 30 points, il en faudrait 7,8 milliards.
+- **La force brute** se heurte au mur du temps encore plus tôt : elle ne coupe rien. À 14 points, il y a 156 fois plus d'ordres qu'à 12. Estimation, non mesurée : environ 2 heures.
+
+**Pourquoi partir d'une bonne solution ?** On coupe une branche quand elle dépasse le meilleur coût connu. Sans solution de départ, ce coût est infini : on ne coupe rien avant d'avoir fini une première tournée, souvent mauvaise. Avec le plus proche voisin, on coupe dès le début. Sur nos matrices aléatoires, cela évite 8 à 16 % des nœuds à partir de n = 8. Sur la tournée réelle, le gain est presque nul (22 004 132 nœuds contre 22 010 646) : Branch and Bound trouve vite une bonne tournée tout seul, et ce qui coûte cher ensuite, c'est de prouver qu'il n'y a pas mieux.
+
+**Une borne plus fine.** Le coût partiel oublie tout ce qui reste à payer. Or il faudra encore quitter le point actuel et chaque point non visité, une fois chacun. On ajoute donc, pour chacun d'eux, le coût de son arc de sortie le moins cher. Cette somme ne dépasse jamais le vrai coût restant : on ne coupe donc jamais l'optimum (c'est la même idée qu'une heuristique admissible pour A\*). Nous l'avons essayée avec `borne_fine=True` : sur la tournée réelle, on passe de 22 millions à 1,5 million de nœuds, soit 15 fois moins. Une borne encore meilleure serait le coût d'un arbre couvrant minimal sur les points restants.

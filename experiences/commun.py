@@ -6,6 +6,7 @@ Les scripts appellent les fonctions de slp/ et mettent leurs résultats en forme
 Rien n'est écrit en dur : tout est recalculé à partir de la graine G de slp/config.py.
 """
 
+import json
 import time
 
 import matplotlib
@@ -55,6 +56,13 @@ def chronometrer(f):
 def nombre(x, decimales=2):
     """12.0 -> '12' ; 12.345 -> '12,35' ; 0.80 -> '0,8'."""
     return f"{x:.{decimales}f}".rstrip("0").rstrip(".").replace(".", ",")
+
+
+def ecrire_json(nom, donnees):
+    """Écrit les chiffres bruts dans journal/resultats/, pour les réutiliser ailleurs (présentation)."""
+    with open(f"{RESULTATS}/{nom}", "w", encoding="utf-8") as fichier:
+        json.dump(donnees, fichier, ensure_ascii=False, indent=1)
+    print(f"Écrit : journal/resultats/{nom}")
 
 
 class Rapport:

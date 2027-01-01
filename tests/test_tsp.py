@@ -1,10 +1,11 @@
 """Questions 12 à 18 et bonus, Annexes B2, B3, B4."""
+import math
 import random
 import unittest
 
 from outils_test import G_TEST, M_B2, tournee_valide
 from slp.tsp_base import cout_tournee, plus_proche_voisin
-from slp.tsp_exact import branch_and_bound, held_karp
+from slp.tsp_exact import branch_and_bound, force_brute, held_karp
 from slp.tsp_genetique import algo_genetique, croisement_ox, mutation_echange
 from slp.tsp_local import (descente_2opt, proba_metropolis, recuit_simule,
                            voisin_2opt, voisin_echange)
@@ -34,6 +35,42 @@ class TestB2(unittest.TestCase):
         cout, tournee, _ = branch_and_bound(M_B2)
         self.assertEqual(cout, 32)
         tournee_valide(self, tournee, 5)
+
+    def test_force_brute(self):
+        cout, tournee, nb_ordres = force_brute(M_B2)
+        self.assertEqual((cout, nb_ordres), (32, 24))       # (5 - 1)! = 24 ordres
+        tournee_valide(self, tournee, 5)
+
+
+class TestMethodesExactes(unittest.TestCase):
+    """Bonus : force brute, Branch and Bound et Held-Karp doivent trouver le même optimum."""
+
+    def test_meme_optimum(self):
+        rng = random.Random(G_TEST)
+        for n in (1, 2, 3, 5, 7, 8):
+            for _ in range(5):
+                M = [[0 if i == j else rng.randint(1, 30) for j in range(n)] for i in range(n)]
+                optimum, _ = held_karp(M)
+                self.assertEqual(force_brute(M)[0], optimum)
+                for options in ({}, {"initialiser": False}, {"borne_fine": True}):
+                    cout, tournee, _ = branch_and_bound(M, **options)
+                    self.assertEqual(cout, optimum, f"n = {n}, {options}")
+                    tournee_valide(self, tournee, n)
+                    self.assertEqual(cout_tournee(tournee, M), cout)
+
+    def test_elagage_utile(self):
+        rng = random.Random(G_TEST)
+        M = [[0 if i == j else rng.randint(1, 100) for j in range(9)] for i in range(9)]
+        _, _, noeuds = branch_and_bound(M)
+        _, _, noeuds_fine = branch_and_bound(M, borne_fine=True)
+        sans_elagage = 1 + sum(math.perm(8, k) for k in range(1, 9))    # toutes les tournées partielles
+        self.assertLess(noeuds, sans_elagage)
+        self.assertLessEqual(noeuds_fine, noeuds)
+
+    def test_limite_de_temps(self):
+        M = [[0 if i == j else 1 for j in range(12)] for i in range(12)]
+        with self.assertRaises(TimeoutError):
+            branch_and_bound(M, limite_s=0.01)
 
 
 class TestB3(unittest.TestCase):
