@@ -782,7 +782,7 @@ Un trajet est arrêté après 1536 pas (4 par case) : il compte comme raté, ave
 
 <!-- fin des tableaux -->
 
-**Qui gagne ? A\* qui corrige sa carte, et de loin.** Dès les premiers trajets, il paie autant que l'oracle : 57 sans glissade, et le même coût que l'oracle avec p = 0,2. Le 0,9 % affiché est du hasard : sur les mêmes trajets, l'oracle a exactement le même coût.
+**Qui gagne ? A\* qui corrige sa carte, et de loin.** Sans glissade, il paie 65 au premier trajet, puis 57 dès le deuxième, comme l'oracle. Avec p = 0,2, ses 100 derniers trajets coûtent autant que ceux de l'oracle. Le 0,9 % affiché est du hasard : sur les mêmes trajets, l'oracle a exactement le même coût.
 
 Nous attendions l'inverse, que le Q-learning batte A\* privé des vrais prix. Il ne bat même pas l'A\* qui oublie tout entre deux trajets (14 % de regret). La raison est simple : le robot connaît les murs, et A\* s'en sert. Il ne lui manque que les prix, et il suffit de voir une case une fois pour connaître le sien. Le Q-learning, lui, n'utilise pas la carte : il doit redécouvrir à force d'essais que tel couloir mène au point 6.
 
@@ -915,10 +915,10 @@ Q-learning avec γ = 1, 5 graines. « En apprenant » : les 100 trajets précéd
 
 **Sans glissade, le Q-learning trouve le meilleur chemin.** Après 2 000 trajets, les 5 robots réussissent leur examen avec un coût de 57, comme l'oracle. Après 1 000, un robot sur cinq tournait encore en rond.
 
-**Mais en apprenant, son regret ne tombe pas à zéro :** il reste vers 13 %. Ce n'est pas une erreur d'apprentissage, c'est le prix de ε = 0,1 : un pas sur dix est tiré au hasard, pour toujours. Pour descendre plus bas, il faudrait réduire ε au fil des trajets.
+**Mais en apprenant, son regret ne tombe pas à zéro :** il reste vers 13 %. Ce n'est pas une erreur d'apprentissage, c'est le prix de ε = 0,1 : un pas sur dix est tiré au hasard, pour toujours. Pour descendre plus bas, il faut réduire ε au fil des trajets : essayé à part, avec ε multiplié par 0,995 à chaque trajet, le coût en apprenant atteint 57 après 2 000 trajets.
 
 **Avec des glissades,** il reste 6 à 8 % de regret à l'examen, même après 3 000 trajets. Comme α ne diminue jamais, chaque glissade fait encore bouger les notes.
 
-À retenir : le robot a besoin d'environ 2 000 trajets pour apprendre ce qu'A\* comprend en quelques-uns.
+À retenir : sans glissade, le robot a besoin d'environ 2 000 trajets pour apprendre ce qu'A\* comprend en un seul.
 
 **Limites.** Ce que le robot apprend vaut pour un seul entrepôt et une seule arrivée : si l'un des deux change, le Q-learning recommence à zéro, alors qu'A\* garde sa carte des prix. Le Q-learning deviendrait intéressant si le robot ne connaissait pas non plus les murs, ou si on ne savait pas écrire la règle du jeu. Ici, utiliser la carte vaut mieux.

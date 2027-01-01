@@ -126,7 +126,7 @@ Avec G = 5332, donc **provisoires**, sauf pour la Partie 4. Le détail et les an
 - **La tournée des 12 points :** l'optimum est 214 (Held-Karp). Le recuit simulé l'atteint avec les 10 graines ; le plus proche voisin s'arrête à 238.
 - **Le rayonnage :** 239 rangements possibles. MRV, degré et forward checking réduisent la recherche de 573 à 422 nœuds. Ce résultat ne dépend pas de G.
 - **Bonus :** sur la tournée réelle, la force brute essaie les 39 916 800 ordres, Branch and Bound visite 22 millions de nœuds et Held-Karp garde 11 264 états. Les trois trouvent 214.
-- **Version 2 :** A\* qui corrige sa carte rejoint l'oracle en quelques trajets. Le Q-learning apprend aussi le meilleur chemin, de coût 57, mais il lui faut 1 000 trajets ou plus, et seulement avec γ = 1.
+- **Version 2 :** A\* qui corrige sa carte rejoint l'oracle dès le deuxième trajet, sans glissade. Le Q-learning apprend aussi le meilleur chemin, de coût 57, mais il lui faut 1 000 trajets ou plus, et seulement avec γ = 1.
 
 ## Organisation du dépôt
 
